@@ -1,6 +1,7 @@
 import type { Game } from '../game/game'
 import { spots, bund, streets, buildings, traffic, carX, walkSignal } from '../game/city'
 import { pier, dock, tower, metro, skyline } from '../game/pudong'
+import { activities, bridges } from '../game/roam'
 import './city.css'
 
 export function cityGuide(g: Game) {
@@ -27,7 +28,7 @@ export function cityGuide(g: Game) {
 }
 export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
   const size = c.canvas.width,
-    u = size / (large ? 114 : 125),
+    u = size / (large ? (g.city?.east ? 114 : 171) : 102),
     time = g.city!.time
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.fillStyle = '#b3d4ab'
@@ -35,6 +36,8 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
   c.translate(size / 2, size / 2)
   if (!large) c.rotate(g.input.yaw)
   c.scale(u, u)
+  if (!large) c.translate(-g.pos.x, -g.pos.z)
+  else if (!g.city?.east) c.translate(29, -23)
   const rect = (x: number, z: number, w: number, h: number, k: string) => {
     c.fillStyle = k
     c.fillRect(x - w / 2, z - h / 2, w, h)
@@ -45,16 +48,21 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
     rect(0, 12, 9, 60, '#fff6db')
     for (const b of skyline) rect(b.x, b.z, b.w, b.d, '#6196ad')
   } else {
-    rect(0, -60, 170, 26, '#53c1dc')
+    rect(-30, 23.5, 133, 141, '#ffe3ac')
+    rect(-9, 70, 92, 47, '#a2cb70')
+    rect(16, 70, 19, 14, '#53c1dc')
+    rect(-64, 23.5, 16, 141, '#53c1dc')
+    for (const z of bridges) rect(-64, z, 17, 7.6, '#858582')
+    rect(-30, -60, 170, 26, '#53c1dc')
     for (const b of buildings) rect(b.x, b.z, b.w, b.d, '#bf7152')
     streets.forEach((z, i) => {
-      rect(0, z, 76, 8.6, '#747f94')
+      rect(-9, z, 93, 8.6, '#747f94')
       for (let j = -3; j <= 3; j++) rect(0, z + j, 6, 0.53, '#fffbdd')
       rect(-6, z, 2.5, 5, walkSignal(time, i) ? '#0acd75' : '#ff382d')
     })
     for (const car of traffic) {
       const x = carX(time, car)
-      if (Math.abs(x) < 37) rect(x, car.z, car.bus ? 6 : 3, 1.8, car.bus ? '#09ced9' : '#ffc22e')
+      if (x > -54 && x < 37) rect(x, car.z, car.bus ? 6 : 3, 1.8, car.bus ? '#09ced9' : '#ffc22e')
     }
   }
   const label = (x: number, z: number, txt: string, bg = '') => {
@@ -93,11 +101,33 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
         g.news.trends.has(i) ? '✓' : String(i + 1),
         g.news.trends.has(i) ? '#0c7654' : '#b23329',
       )
-      if (large) label(s.x + (i === 0 ? 0 : i === 1 ? -9 : 10), s.z + 5.8, s.name)
+      if (large) label(s.x + (i === 0 ? 0 : i === 1 ? -9 : 10), s.z + (i === 0 ? -7 : 7), s.name)
     })
     label(pier.x, pier.z, '船', '#1564a8')
     label(bund.x, bund.z, '★', '#af381f')
     if (large) label(0, -52, '外滩观景台 · 金陵东路渡口')
+  }
+  for (const [id, x, z] of activities) {
+    if (id === 'gift' || (id === 'green' || id === 'aquarium') !== g.city?.east) continue
+    const text = (
+      {
+        green: '泉',
+        aquarium: '鱼',
+        mart: '饮',
+        bakery: '酥',
+        flowers: '花',
+        park: '舞',
+        creek: '桥',
+        post: '邮',
+      } as Record<string, string>
+    )[id]
+    label(x, z, text, g.news.seen.has('visit-' + id) ? '#1a815e' : '#ae502e')
+  }
+  if (large && !g.city?.east) {
+    label(-23, 79, '人民公园')
+    label(-67, 5, '苏州河')
+    label(-65, -38, '外白渡桥')
+    label(-78, 28, '邮政博物馆')
   }
   c.translate(g.pos.x, g.pos.z)
   c.rotate(-g.facing)

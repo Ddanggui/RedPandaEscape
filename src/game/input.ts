@@ -33,7 +33,10 @@ export class Input {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
         e.preventDefault()
       if (e.repeat) return
-      if (e.code === 'Escape' || (e.code === 'KeyN' && !document.getElementById('modal')?.hidden)) {
+      if (
+        e.code === 'Escape' ||
+        ((e.code === 'KeyN' || e.code === 'KeyM') && !document.getElementById('modal')?.hidden)
+      ) {
         pause()
         return
       }

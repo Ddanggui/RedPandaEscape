@@ -43,6 +43,12 @@ src/art/cityView.ts 负责城市渲染，shanghai.ts 构造建筑及沿江景观
 
 Game.switchBank 切换独立场景、物理世界和人群，继续使用同一个 CityRun 和 Gazette。非当前岸暂停模拟，往返不重新生成道具。CityRun 负责两岸交通，src/art/river.ts 负责甲板、海鸥和外滩建筑。PudongView 负责陆家嘴场景和跟拍镜头。src/game/pudong.ts 中的 PearlRun 把攀爬、滑翔与落地分开，攀爬使用塔体轮廓约束，滑翔使用 Rapier 重力并叠加升力。穿环按角色穿越环面时的距离判定。
 
+## 全城漫游
+
+src/game/roam.ts 集中定义目的地、互动范围、街区碰撞和效果计时。Roam 以本局 Gazette 的 visit- 事件为爪印来源。Game.travel 切换场景时保留任务、钥匙、门和已访问场景的道具状态，重设人物位置和动作。浦西扩建部分和南京东路共用物理世界，桥上留出通道。
+
+src/art/shops.ts 负责店铺，src/art/neighborhood.ts 负责河道、公园和浦东互动。src/ui/world.ts 的全城图只表示目的地和交通关系，局部地图使用世界坐标。新增地点需同步配置目的地、分组和标记位置，增加打卡点时检查计数及 tests/roam.e2e.ts 的移动路径。
+
 ## 测试策略
 
 Vitest 仅替换画面、音效和浏览器外设，测试中使用游戏实际状态机和物理库。路线测试从相应入口开始，按固定步数模拟按键。Playwright 单独检查离线产物加载、反馈、菜单和窄屏按钮。实机帧率和多指手感仍需在目标设备验收。

@@ -9,11 +9,29 @@ export class Panda {
   root = new T.Group()
   body = group(this.root, 0, 0.51)
   head = group(this.body, 0, 0.26, 0.43)
+  cap = group(this.head)
+  blooms = group(this.head)
   eyes: T.Group[] = []
   legs: T.Group[] = []
   tail: T.Group[] = []
   gait = 0
   constructor() {
+    this.cap.visible = this.blooms.visible = false
+    ball(this.cap, cream, 0, 0.49, 0, 0.4, 0.24, 0.36)
+    ball(this.cap, brown, 0, 0.51, 0.34, 0.05, 0.04, 0.04)
+    for (const k of [-1, 1]) {
+      ball(this.cap, brown, k * 0.26, 0.69, 0, 0.108)
+      ball(this.cap, brown, k * 0.15, 0.56, 0.3, 0.082, 0.09, 0.047)
+    }
+    for (let j = 0; j < 11; j++) {
+      const a = (j * 2 * Math.PI) / 11,
+        x = Math.cos(a) * 0.39,
+        z = Math.sin(a) * 0.38
+      ball(this.blooms, j % 2 ? '#f83d76' : '#fff4ce', x, 0.43, z, 0.11, 0.12, 0.11, 1)
+      ball(this.blooms, '#ffc13b', x, 0.54, z, 0.062, 0.034, 0.062, 1)
+    }
+    bake(this.cap)
+    bake(this.blooms)
     const p = this.body,
       h = this.head,
       f = group(h)

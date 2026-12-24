@@ -4,6 +4,7 @@ import type { Game } from '../game/game'
 import type { CityRun } from '../game/cityRun'
 import { baseZ, metro, rings, peak, cabAt } from '../game/pudong'
 import { random, clamp } from '../game/rules'
+import { EastLife } from './neighborhood'
 import { station } from './shanghai'
 import { tree } from './park'
 import { bundFront, wharf } from './river'
@@ -194,6 +195,7 @@ function plaza(s: Parent) {
 export class PudongView {
   sun: T.DirectionalLight
   markers: T.Object3D[]
+  life: EastLife
   gates: T.Mesh[]
   taxis: T.Group[]
   constructor(s: T.Scene) {
@@ -217,6 +219,7 @@ export class PudongView {
     light.shadow.bias = -0.00016
     cityscape(s)
     plaza(s)
+    this.life = new EastLife(s)
     this.markers = pearl(s)
     this.taxis = [0, 1, 2].map((j) => car(s, false, j))
     this.gates = rings.map((r) =>
@@ -235,6 +238,7 @@ export class PudongView {
       c = g.camera,
       t = run.time,
       state = run.pearl
+    this.life.update(g)
     this.sun.position.set(p.x + 14, p.y + 30, p.z + 10)
     this.sun.target.position.copy(p)
     this.taxis.forEach((taxi, i) => {

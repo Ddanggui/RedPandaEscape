@@ -75,7 +75,7 @@ export class CityRun {
       this.won = true
       g.add(1500, 0)
       g.award('cover')
-      g.end = '登上外滩头版'
+      if (!g.roam.active) g.end = '登上外滩头版'
       g.facing = 0
       g.input.reset()
       g.news.finish(g.score, g.catchCount)
@@ -127,7 +127,7 @@ export class CityRun {
           : g.showCd > 0
             ? '举手冷却 · ' + Math.ceil(g.showCd) + ' 秒'
             : 'Q · 举手拍外滩头版照'
-    } else if (road >= 0 && !g.context)
+    } else if (road >= 0 && p.x > -54 && !g.context)
       g.context = walkSignal(this.time, road) ? '绿灯 · 可以过街' : '车流通过 · 小心弹起'
   }
   tick(dt: number) {
@@ -250,6 +250,7 @@ export class CityRun {
       return
     }
     for (const car of traffic) {
+      if (carX(this.time, car) < -54) continue
       if (Math.abs(car.z - p.z) > 1.3 || Math.abs(carX(this.time, car) - p.x) > (car.bus ? 3.55 : 2.1))
         continue
       this.bounce = 1.5

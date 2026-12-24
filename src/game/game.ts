@@ -15,6 +15,7 @@ import { skyline } from './pudong'
 import { CityView } from '../art/cityView'
 import { CityRun } from './cityRun'
 import { cityStart, cityScenery } from './city'
+import { Roam, destinations } from './roam'
 import { slope } from './layout'
 
 export class Game {
@@ -43,12 +44,61 @@ export class Game {
       }
     }
     const world = east ? this.eastWorld! : this.urbanWorld!
+    const area = east ? 'east' : 'west'
+    if (!this.roam.visited.has(area)) {
+      world.sim.items.forEach((it) => world.sim.reset(it))
+      this.roam.visited.add(area)
+    }
     this.scene = world.scene
     this.sim = world.sim
     this.npcs = world.npcs
     this.scene.add(this.panda.root, this.shadow, ...this.bits.map((b) => b.m))
     this.city!.east = east
     this.zoom = 0
+  }
+  roam = new Roam(this)
+  travel(id: string) {
+    const d = destinations[id],
+      r = this.roam
+    if (!d || this.city?.ride) return
+    this.drop(false)
+    if (this.indoor) {
+      r.denOpen = this.open
+      r.key = this.key
+    }
+    if (this.outside) r.gardenOpen = this.open
+    if (this.city) {
+      r.city = this.city
+      this.city.pearl.height = 0
+      this.city.pearl.flying = false
+    }
+    const city = d.area === 'east' || d.area === 'west'
+    this.useWorld(d.area === 'zoo', city)
+    if (city) {
+      if (r.city) this.city = r.city
+      this.switchBank(d.area === 'east')
+    }
+    if (!r.visited.has(d.area)) {
+      this.sim.items.forEach((it) => this.sim.reset(it))
+      r.visited.add(d.area)
+    }
+    this.key = this.indoor && r.key
+    this.open = this.indoor ? r.denOpen : this.outside && r.gardenOpen
+    this.sim.gate.setEnabled(!city && !this.open)
+    this.reset(false)
+    this.started = true
+    this.pos.set(d.x, 0.44, d.z)
+    this.aim.set(d.x, 0.83, d.z)
+    this.sim.player.setTranslation(this.pos, true)
+    this.input.yaw = d.yaw
+    this.facing = d.yaw + Math.PI
+    this.input.pitch = 0.21
+    this.input.distance = id === 'gift' ? 6.22 : 5.6
+    this.news.pending = []
+    this.news.live = 0
+    this.toastTime = 0
+    r.active = true
+    this.ding('jump')
   }
   resumeFourth() {
     this.resumeCity()
@@ -112,6 +162,13 @@ export class Game {
     this.shake = 0
   }
   enter(route: string) {
+    if (this.roam.visited.has('zoo')) {
+      this.travel('zoo')
+      return
+    }
+    this.roam.denOpen = this.open
+    this.roam.key = this.key
+    this.roam.visited.add('zoo')
     this.drop(false)
     this.useWorld(true)
     this.sim.gate.setEnabled(true)
@@ -128,6 +185,12 @@ export class Game {
     this.ding('chirp')
   }
   enterCity() {
+    if (this.roam.visited.has('west')) {
+      this.travel('road')
+      return
+    }
+    this.roam.gardenOpen = this.outside && this.open
+    this.roam.visited.add('west')
     this.drop(false)
     this.useWorld(false, true)
     this.eastWorld?.sim.items.forEach((it) => this.eastWorld!.sim.reset(it))
@@ -292,6 +355,7 @@ export class Game {
     this.input.reset()
     if (full) {
       if (!this.indoor) this.useWorld(false)
+      this.roam = new Roam(this)
       this.celebrations = []
       this.news = new Gazette()
       this.score = this.apples = this.catchCount = 0
@@ -391,6 +455,7 @@ export class Game {
       }
     }
     this.city?.interact()
+    if (!this.city?.busy) this.roam.interact()
     if (this.city?.busy) return
     if (!this.climbing && i.press('KeyC')) {
       if (this.held) {
@@ -580,6 +645,7 @@ export class Game {
       !this.charge &&
       !this.roll
     let speed = this.charge > 0 ? 1.8 : sprint ? cfg.sprint : cfg.walk
+    if (this.roam.speed > 0) speed *= 1.55
     if (this.wet) speed *= 0.57
     if (move && this.show < 1.36) this.show = 0
     if (this.show > 0) speed = 0
@@ -605,7 +671,7 @@ export class Game {
       this.rollPhase += this.rollSpeed * dt * 2.3
     }
     if (this.jumpBuffer > 0 && this.coyote > 0) {
-      vy = cfg.jump
+      vy = this.roam.spring > 0 ? 13.5 : cfg.jump
       this.coyote = this.jumpBuffer = 0
       this.show = 0
       this.ding('jump')
@@ -630,6 +696,7 @@ export class Game {
         0.52,
       )
     }
+    if (this.city?.east && this.roam.spray > 3.94 && Math.hypot(p.x - 20, p.z + 31) < 6) vy = 19
     const gain = this.roll > 0 ? 0.48 : grounded ? 0.34 : 0.078
     b.setLinvel({ x: v.x + (vx - v.x) * gain, y: vy, z: v.z + (vz - v.z) * gain }, true)
   }
@@ -673,11 +740,16 @@ export class Game {
     const dt = cfg.dt,
       i = this.input
     if (this.menu || this.end) return
+    if (i.press('KeyM') && !this.city?.ride) {
+      this.panel('world')
+      return
+    }
     if (i.press('KeyN')) {
       this.panel('news')
       return
     }
     this.time += dt
+    this.roam.tick(dt)
     if (this.started) this.news.tick(dt)
     this.padCd = Math.max(0, this.padCd - dt)
     if (this.outside) for (let j = 0; j < 3; j++) this.responses[j] = Math.max(0, this.responses[j] - dt)
@@ -796,6 +868,13 @@ export class Game {
     body.position.copy(p)
     body.position.y -= 0.43 + (this.wet ? 0.145 : 0)
     body.rotation.set(0, this.facing, 0)
+    this.panda.cap.visible = this.roam.hat === 'gift'
+    this.panda.blooms.visible = this.roam.hat === 'flowers'
+    if (this.roam.dance && this.city && !this.city.east && Math.hypot(p.x, p.z - 68) < 6) {
+      body.position.y += Math.abs(Math.sin(t * 6)) * 0.43
+      body.rotation.y += Math.sin(t * 5) * 0.93
+      this.mode = 'show'
+    }
     body.scale.set(
       1 + this.charge * 0.11,
       1 - this.charge * 0.23,

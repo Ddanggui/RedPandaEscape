@@ -27,6 +27,9 @@ export function exitAt(x: number, z: number, open: boolean) {
   return ''
 }
 export const awards = {
+  gift: '双倍熊猫',
+  walker: '上海街溜子',
+  collector: '全城爪印',
   first: '初次捣蛋',
   photo: '上海顶流',
   food: '苹果自由',
@@ -54,6 +57,9 @@ export const awards = {
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
+  gift: '在纪念品店戴上熊猫帽',
+  walker: '在三个漫游点互动',
+  collector: '同一轮收集九枚漫游印章',
   first: '撞动一件道具',
   photo: '让三人同时拍照',
   food: '吃掉三个苹果',

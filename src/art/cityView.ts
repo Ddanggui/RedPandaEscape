@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Crossing, wharf, bundFront } from './river'
+import { District } from './neighborhood'
 import { streetScene } from './shanghai'
 import { car, Subway } from './transit'
 import { group, put, sign, mesh, tube } from './shapes'
@@ -13,6 +14,7 @@ export class CityView {
   city: ReturnType<typeof streetScene>
   vehicles: T.Group[]
   markers: T.Group[]
+  district: District
   street: T.Group
   constructor(s: T.Scene) {
     s.background = new T.Color('#7ed5ff')
@@ -27,6 +29,7 @@ export class CityView {
     sun.shadow.bias = -0.00019
     const street = (this.street = group(s))
     this.city = streetScene(street)
+    this.district = new District(street)
     this.vehicles = traffic.map((v, i) => {
       const a = car(street, v.bus, i)
       a.rotation.y = v.dir > 0 ? 0 : Math.PI
@@ -85,6 +88,7 @@ export class CityView {
     this.sun.position.set(x + 13, 28, z + 11)
     this.sun.target.position.set(x, 0, z)
     if (run.ride) return
+    this.district.update(g)
     this.markers.forEach((m, i) => {
       m.visible = i === 3 ? g.news.trends.size >= 2 && !run.won : !g.news.trends.has(i)
       const pin = m.children[0]
@@ -121,12 +125,14 @@ export class CityView {
         0,
         1,
       )
-      v.visible = !(
-        p.y < 1.8 &&
-        Math.abs(p.x + dx * u - v.position.x) < (entry.bus ? 3.6 : 2.1) &&
-        Math.abs(p.z + dz * u - v.position.z) < 1.14 &&
-        u > 0.05
-      )
+      v.visible =
+        v.position.x > -54 &&
+        !(
+          p.y < 1.8 &&
+          Math.abs(p.x + dx * u - v.position.x) < (entry.bus ? 3.6 : 2.1) &&
+          Math.abs(p.z + dz * u - v.position.z) < 1.14 &&
+          u > 0.05
+        )
     })
   }
 }

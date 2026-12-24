@@ -20,7 +20,22 @@ export class Reporter {
       range = 5,
       alt = 2.43,
       angle = g.input.yaw
-    if (g.city?.ferry) {
+    if (id.startsWith('visit-')) {
+      range = 5.7
+      alt = p.y + 1.65
+      y = p.y + 0.69
+      if (id === 'visit-green') {
+        range = 11
+        alt = 5
+        y = 4
+      }
+      if (id === 'visit-creek') {
+        angle = 0.32
+        range = 8
+        alt = 3.5
+        y = 1.95
+      }
+    } else if (g.city?.ferry) {
       const body = g.panda.root.position
       x = body.x
       z = body.z

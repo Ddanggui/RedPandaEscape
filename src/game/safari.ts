@@ -1,3 +1,4 @@
+import { giftWalls } from './roam'
 import type { Solid } from './layout'
 export const garden = { halfWidth: 42, back: 45, gate: -43, spawn: 35 }
 export const landmarks = [
@@ -116,6 +117,7 @@ add(-18, 0.66, -16, 1.4, 1.32, 1.5)
 add(-14, 1.18, -16, 0.56, 2.36, 0.56)
 add(20, 1.1, -18, 2.4, 2.2, 2.4)
 for (const s of [-1, 1]) add(s * 7.45, 1.7, -41.8, 4.7, 3.4, 2.6)
+walls.push(...giftWalls)
 export const zooScenery = walls.slice(obstacles)
 export const parkPond = (x: number, z: number) => ((x - 15) / 8.6) ** 2 + ((z - 15) / 6.7) ** 2 < 1
 export const dist = (p: { x: number; z: number }, q: { x: number; z: number }) =>

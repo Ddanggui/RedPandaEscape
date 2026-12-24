@@ -1,5 +1,7 @@
 import type * as T from 'three'
 import { box, ball, tube, rod, group, bake, sign, type Parent } from './shapes'
+import { shops } from '../game/roam'
+import { storefront, details } from './shops'
 import { tree } from './park'
 import { random } from '../game/rules'
 import { buildings, trees, streets, spots } from '../game/city'
@@ -110,7 +112,12 @@ function facades(s: Parent) {
       d = b.w
     const color = ['#dd8257', '#c66043', '#f2bb75', '#42a797', '#e3795a', '#e7b76b'][i % 6]
     const trim = [red, '#18666f', '#bc3229', '#3b86aa'][i % 4]
-    box(p, color, 0, h / 2, 0, w, h, d)
+    const shop = shops.find((v) => v.side * 21 === b.x && v.z === b.z)
+    if (shop) {
+      box(p, color, 0, (h + 4) / 2, 0, w, h - 4, d)
+      box(p, color, 0, 2, -3.5, w, 4, 6)
+      storefront(s, shop.id, shop.side * 14.5, shop.z)
+    } else box(p, color, 0, h / 2, 0, w, h, d)
     for (let j = 0; j < 3; j++)
       box(p, j === 1 ? color : cream, 0, h + j * 0.23, 0, w + 0.72 - j * 0.2, 0.24, d + 0.7 - j * 0.2)
     box(p, color, 1, h + 1.1, 0, 5, 2, 3)
@@ -131,6 +138,10 @@ function facades(s: Parent) {
       }
     }
     box(p, cream, 0, 4.25, 0, w + 0.34, 0.31, d + 0.32)
+    if (shop) {
+      bake(p)
+      return
+    }
     box(p, ink, 0, 1.56, d / 2, w - 0.7, 3.12, 0.21)
     for (let j = 0; j < 6; j++) {
       const x = ((j - 2.5) * (w - 1)) / 6
@@ -220,8 +231,7 @@ export function streetScene(s: Parent) {
   for (const k of [-1, 1]) {
     box(ground, '#d69873', k * 5, 0.004, 0, 1.2, 0.01, 94)
     box(ground, '#bd755d', k * 5, 0.01, 0, 0.23, 0.006, 94)
-    box(ground, '#317269', k * 22, 0.46, 46.8, 44, 0.9, 0.47)
-    for (const z of [-18, 9, 38]) box(ground, '#427d69', k * 36.6, 0.47, z, 0.4, 0.94, 18)
+    if (k === 1) for (const z of [-18, 9, 38]) box(ground, '#427d69', k * 36.6, 0.47, z, 0.4, 0.94, 18)
   }
   const signals: T.Group[][] = []
   streets.forEach((z) => {
@@ -251,6 +261,7 @@ export function streetScene(s: Parent) {
   }
   for (const x of [-5.8, 5.8, -21, 21]) {
     for (const z of [36, 6, -19, -45]) {
+      if (Math.abs(x) === 21 && (z === 36 || z === 6)) continue
       tube(ground, ink, x, 1.86, z, 0.053, 0.105, 3.72)
       tube(ground, ink, x, 0.35, z, 0.15, 0.26, 0.7)
       for (const a of [-1, 1]) {
@@ -274,8 +285,8 @@ export function streetScene(s: Parent) {
   box(far, '#e3c199', 0, -0.4, 56, 136, 0.5, 20)
   for (let j = -6; j <= 6; j++) {
     for (const side of [-1, 0, 1]) {
-      const x = side ? side * 60 : j * 9,
-        z = side ? j * 9 : 56
+      const x = side ? (side === 1 ? 60 : -107) : j * 13,
+        z = side ? j * 9 : 104
       const h = 8 + rand() * 22
       const building = group(far, x, 0, z)
       building.rotation.y = side ? (-side * Math.PI) / 2 : Math.PI
@@ -285,6 +296,7 @@ export function streetScene(s: Parent) {
   }
   bake(far, false)
   facades(s)
+  details(s)
   station(s, spots[2].x, spots[2].z, '南京东路站')
   return { signals, buns: kiosk(s), ferry: waterfront(s) }
 }

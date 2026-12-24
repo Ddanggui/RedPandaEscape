@@ -2,6 +2,7 @@ import * as T from 'three'
 import { group, ball, box, tube, rod, bake, put, sign, texture, type Parent } from './shapes'
 import { flags, roof, skyline, tree } from './park'
 import { Residents } from './animals'
+import { storefront, busStop } from './shops'
 import { random } from '../game/rules'
 import { groves, stands, landmarks, pads } from '../game/safari'
 const green = '#155148',
@@ -234,6 +235,7 @@ export class SafariPark {
     for (let i = 0; i < 640; i++) {
       const x = rand() * 80 - 40,
         z = rand() * 80 - 39
+      if (Math.abs(x - 17) < 4.7 && Math.abs(z - 30) < 3.6) continue
       if (
         Math.abs(x) < 5 ||
         Math.abs(z - 2) < 3 ||
@@ -310,6 +312,8 @@ export class SafariPark {
     for (const y of [0.3, 2.43, 3.93]) box(this.gate, green, 0, y, 0, 7.29, 0.19, 0.22)
     bake(this.gate)
     sign(this.gate, '正 门 出 口', 0, 2.05, 0.15, 3.85, 1.03, '#4b361c', gold)
+    storefront(s, 'gift', 17, 33)
+    busStop(s, -6, 36, '巴士 · 南京东路')
     this.wheel = wheel(s, b)
     for (const [x, z] of pads) {
       tube(b, '#167778', x, 0.038, z, 1.55, 1.6, 0.112, 24)

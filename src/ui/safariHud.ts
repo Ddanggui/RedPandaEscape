@@ -88,6 +88,9 @@ export function drawGardenMap(c: CanvasRenderingContext2D, g: Game, large = fals
   c.fillStyle = g.news.ready ? '#1b8b59' : '#bd3521'
   c.fillRect(-8, -45, 16, 5)
   caption(0, -49, large ? '北 · 上海野生动物园正门' : '门', '#19392d')
+  dot(17, 31, large ? 3 : 5.4, '#ad452c')
+  caption(17, 31, '礼', '#fff')
+  if (large) caption(22, 25, '纪念品店', '#253f2a')
   if (large) {
     caption(21, -18, '摩天轮', '#243f2b')
     caption(0, 41, '迎宾大道', '#253f2a')
@@ -127,17 +130,7 @@ export function bulletin(g: Game) {
   document.body.classList.toggle('onair', show)
   push(
     $('mapbox').lastElementChild!,
-    g.city
-      ? g.city.east
-        ? '陆家嘴'
-        : g.pos.z < -33
-          ? '外滩'
-          : g.pos.z > 24
-            ? '步行街'
-            : '南京东路'
-      : g.outside
-        ? region(g.pos.x, g.pos.z)
-        : '小熊猫馆',
+    g.city || g.roam.active ? g.roam.location : g.outside ? region(g.pos.x, g.pos.z) : '小熊猫馆',
   )
   if (g.indoor) return
   const target = g.city

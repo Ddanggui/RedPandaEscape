@@ -1,0 +1,195 @@
+#world {
+  position: absolute;
+  top: 181px;
+  right: 27px;
+  border-radius: 14px;
+  gap: 7px;
+  padding: 6px 10px;
+  background: #215448;
+  color: #fff3ce;
+  font-size: 14px;
+}
+#world[hidden] {
+  display: none;
+}
+#world kbd {
+  color: #ffe490;
+  font-size: 12px;
+}
+#world:hover {
+  background: #306b5e;
+}
+#modal .atlas {
+  width: min(1000px, 96vw);
+  padding: 20px 25px 12px;
+  border-radius: 24px;
+  text-align: left;
+}
+.atlasTop,
+.atlas footer,
+.atlas .stop {
+  display: flex;
+  align-items: center;
+}
+.atlasTop {
+  justify-content: space-between;
+  border-bottom: 2px solid #ddce9c;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.atlasTop small {
+  font-size: 11px;
+  color: #986330;
+  letter-spacing: 1.6px;
+}
+.atlasTop b {
+  background: #195647;
+  color: #ffe699;
+  border-radius: 22px;
+  padding: 8px 18px;
+}
+.atlasGrid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.chart {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid #375243;
+}
+.chart .pin,
+.atlas .stop i {
+  background: #29574b;
+  color: #fffde3;
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-style: normal;
+  flex-shrink: 0;
+}
+.chart .pin {
+  position: absolute;
+  translate: -50% -50%;
+  border: 2px solid #fff5d2;
+  box-shadow: 0 2px 4px #51362170;
+  padding: 0;
+}
+.chart .pin:hover {
+  scale: 1.25;
+}
+.atlas .stampable i,
+.chart .stampable {
+  background: #c55226;
+}
+.atlas .stamped i,
+.chart .stamped {
+  background: #198765;
+}
+.legend {
+  text-align: center;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.legend em {
+  font-style: normal;
+  color: #bc5127;
+}
+.legend b {
+  color: #198765;
+}
+.zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+.zone h3 {
+  font-size: 14px;
+  margin: 0 0 4px;
+  padding: 2px 6px;
+  color: #765333;
+}
+.atlas .stop {
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e4c68a;
+  box-shadow: 0 2px #e7d1a7;
+  background: #fffbeb;
+  margin-bottom: 5px;
+  font-size: 14px;
+  line-height: 1.3;
+  border-radius: 11px;
+  padding: 5px 7px;
+  justify-content: flex-start;
+}
+.atlas .stop small {
+  display: block;
+  color: #816546;
+  font-size: 11px;
+}
+.atlas .stop:hover {
+  background: #ffdd78;
+}
+#modal .atlas footer {
+  margin-top: 10px;
+  position: sticky;
+  bottom: -12px;
+  background: #fff4d4;
+  padding: 10px 0;
+  z-index: 1;
+}
+.atlas footer span {
+  margin-right: auto;
+  font-size: 13px;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #world {
+    right: 14px;
+    top: 130px;
+    font-size: 12px;
+    padding: 3px 9px;
+  }
+  #world kbd {
+    display: none;
+  }
+  .atlasGrid {
+    grid-template-columns: 1fr;
+  }
+  #modal .atlas {
+    padding: 14px;
+  }
+  .chart {
+    max-width: 410px;
+    margin: auto;
+  }
+  .atlas footer span {
+    width: 100%;
+    text-align: center;
+  }
+  .atlas .stop {
+    font-size: 12px;
+  }
+  .zones {
+    gap: 5px;
+  }
+  .chart .pin {
+    width: 23px;
+    height: 23px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) {
+  #world {
+    top: 127px;
+    right: 14px;
+  }
+  .chart {
+    max-width: 320px;
+  }
+}

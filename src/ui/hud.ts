@@ -1,6 +1,7 @@
 import type { Game } from '../game/game'
 import { awards, hints, type Award, save } from '../game/rules'
 import './style.css'
+import { showWorld, worldButton } from './world'
 import { cityGuide, cityMap, celebrate } from './cityHud'
 import { pressUI, bulletin, paper, directory, drawGardenMap } from './safariHud'
 const icon = (path: string) =>
@@ -37,9 +38,9 @@ export function mount() {
  <div id="stick"><div id="nub"></div></div>
  <nav>${controls.map(([k, a, c]) => '<button data-key="' + c + '"><kbd>' + k + '</kbd>' + a + '</button>').join('')}</nav>
  <aside id="tips"><b>WASD</b> 移动　<b>Shift</b> 冲刺　拖动转向</aside>
- ${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
+ ${worldButton}${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
 }
-const guide = `<p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
+const guide = `<p><b>全城漫游</b>　按 M 或点「全城」可随时选择目的地，保留本局新闻和分数。动物园与南京东路有往返巴士。九个打卡点按 E 互动收集爪印。点地图中的「追踪挑战」恢复任务引导。</p><p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
  <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
  <p><b>外园任选两项</b>　长颈鹿旁按 Q 举手、火烈鸟湖里按 R 翻滚、熊猫竹林按 E 敲饭铃。往北到正门按 E 开闸，再冲出大门。点击左上角任务查看地图，N 打开园区快报。</p>
  <p><b>第三关 · 上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
@@ -53,6 +54,9 @@ export class Hud {
   map = (get('map') as HTMLCanvasElement).getContext('2d')!
   bubbles: HTMLDivElement[] = []
   constructor(public g: Game) {
+    get('world').onclick = () => {
+      if (!g.city?.ride) g.panel('world')
+    }
     get('audio').onclick = () => {
       g.data.sound = !g.data.sound
       save(g.data)
@@ -74,6 +78,10 @@ export class Hud {
     const el = get('modal')
     el.hidden = !k
     if (!k) return
+    if (k === 'world') {
+      showWorld(g, el)
+      return
+    }
     const isPress = k === 'news' || !!g.end
     if (isPress) {
       el.innerHTML =
@@ -216,14 +224,26 @@ export class Hud {
       this.bubbles = g.npcs.map(() => get('bubbles').appendChild(document.createElement('div')))
     }
     bulletin(g)
+    get('world').hidden = !!g.city?.ride
+    if (g.roam.active && !g.city?.busy && !g.city?.pearl.flying) {
+      get('pointer').hidden = true
+      get('goal').textContent = g.roam.location
+      get('task').textContent = '自由漫游 · 爪印 ' + g.roam.count + ' / 9'
+    }
+    if (g.roam.speed || g.roam.spring) {
+      get('task').textContent =
+        (g.roam.speed ? '加速 ' + Math.ceil(g.roam.speed) + 's  ' : '') +
+        (g.roam.spring ? '高跳 ' + Math.ceil(g.roam.spring) + 's' : '')
+    }
     this.drawMap()
     const str = (id: string, s: string) => {
       const e = get(id)
       if (e.textContent !== s) e.textContent = s
     }
     str('score', String(g.score))
-    if (g.indoor) str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
-    if (g.indoor)
+    if (g.indoor && !g.roam.active)
+      str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
+    if (g.indoor && !g.roam.active)
       str('task', g.open ? '沿主路向北跑' : g.key ? '靠近大门，按 E 互动' : '找钥匙 · 爬树 · 翻栏')
     const bar = get('stamina').firstElementChild as HTMLElement
     bar.style.width = g.energy + '%'

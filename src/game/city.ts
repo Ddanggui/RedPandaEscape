@@ -1,3 +1,4 @@
+import { solid, shops, extraWest, creekWater } from './roam'
 import type { Solid } from './layout'
 import { clamp } from './rules'
 export const streets = [24, -6, -30]
@@ -70,14 +71,20 @@ for (const side of [-1, 1]) {
 }
 for (const s of [spots[2]]) obstacle(s.x, s.z - 2.35, 4.65, 3.75, 2.7)
 obstacle(-9, 8.65, 3.6, 2.65, 1.5)
-export const cityScenery = [...buildings.map((b) => ({ ...b, y: b.h / 2 })), ...obstacles]
+export const cityScenery = [
+  ...extraWest,
+  ...buildings
+    .filter((b) => !shops.some((s) => b.x === s.side * 21 && b.z === s.z))
+    .map((b) => ({ ...b, y: b.h / 2 })),
+  ...obstacles,
+]
 export const cityWalls: Solid[] = [
   ...cityScenery,
-  { x: 0, y: -0.25, z: 0, w: 96, h: 0.5, d: 99 },
-  ...[-1, 1].flatMap((s) => [
-    { x: 0, y: 4, z: 47 * s, w: 96, h: 8, d: 0.44 },
-    { x: 37 * s, y: 4, z: 0, w: 0.5, h: 8, d: 95 },
-  ]),
+  { x: -30, y: -0.25, z: 24, w: 147, h: 0.5, d: 150 },
+  solid(-30, -47, 140, 0.45, 11),
+  solid(-30, 94, 140, 0.45, 11),
+  solid(-96, 24, 0.45, 143, 11),
+  solid(37, 24, 0.45, 143, 11),
 ]
 export const pedestrians = [
   [-3, 31],
@@ -100,12 +107,24 @@ export const pedestrians = [
   [5, -41],
   [-11, -43],
   [13, -37],
+  [-52, 3],
+  [-52, 54],
+  [-74, -22],
+  [-81, 32],
+  [6, 62],
+  [-5, 60],
+  [13, 78],
+  [-23, 67],
+  [-33, 80],
   [27, 5],
   [-27, -16],
 ]
 export const pedestrianBlocked = (x: number, z: number) =>
-  Math.abs(x) > 36 ||
-  Math.abs(z) > 46 ||
+  x < -95 ||
+  x > 36 ||
+  z < -46 ||
+  z > 93 ||
+  creekWater(x, z) ||
   streets.some((r) => Math.abs(z - r) < 4.6) ||
   cityScenery.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.35 && Math.abs(z - b.z) < b.d / 2 + 0.35)
 export const traffic = streets.flatMap((road, i) =>

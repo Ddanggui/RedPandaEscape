@@ -73,6 +73,18 @@ export class Physics {
         }
         return
       }
+      for (const [x, z] of [
+        [-43, 63],
+        [-51, -20],
+        [8, 71],
+        [-75, 47],
+        [29, 55],
+      ]) {
+        add('ball', x, z)
+        add('apple', x - 1, z)
+        add('crate', x + 1, z)
+        add('cone', x + 1, z + 1)
+      }
       for (const z of [37, 16, 1, -14, -37]) {
         add('apple', -4, z)
         add('ball', 4, z)
@@ -231,8 +243,8 @@ export class Physics {
       const a = it.body.translation()
       if (
         a.y < -3 ||
-        Math.abs(a.x) > (this.city ? 37 : this.outdoor ? 42 : 17.6) ||
-        Math.abs(a.z) > (this.city ? 47 : this.outdoor ? 46 : 16.3)
+        Math.abs(a.x) > (this.pudong ? 37 : this.city ? 97 : this.outdoor ? 42 : 17.6) ||
+        Math.abs(a.z) > (this.pudong ? 47 : this.city ? 95 : this.outdoor ? 46 : 16.3)
       ) {
         this.reset(it)
         continue
