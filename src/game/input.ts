@@ -35,7 +35,8 @@ export class Input {
       if (e.repeat) return
       if (
         e.code === 'Escape' ||
-        ((e.code === 'KeyN' || e.code === 'KeyM') && !document.getElementById('modal')?.hidden)
+        ((e.code === 'KeyJ' || e.code === 'KeyN' || e.code === 'KeyM') &&
+          !document.getElementById('modal')?.hidden)
       ) {
         pause()
         return

@@ -425,6 +425,117 @@ describe('River and tower', () => {
     expect(g.news.seen.has('pilot')).toBe(true)
   })
 })
+describe('Street stories', () => {
+  it('can trace the four checkpoints using movement only', () => {
+    g.reset(true)
+    g.travel('park')
+    tap('KeyE')
+    for (const [n, k] of [
+      [112, ''],
+      [99, 'KeyA'],
+      [40, ''],
+      [99, 'KeyD'],
+      [33, ''],
+      [120, 'KeyD'],
+      [33, ''],
+    ] as const) {
+      ticks(n, k ? ['KeyW', k] : ['KeyW'])
+    }
+    expect(g.roam.stories.done).toBe(1)
+  })
+
+  it('carries the time of day through transfers and pauses the clock in a menu', () => {
+    g.reset(true)
+    g.travel('road')
+    const story = g.roam.stories
+    tap('KeyT')
+    tap('KeyT')
+    expect(story.night).toBe(true)
+    const hour = story.hour
+    g.panel('jobs')
+    ticks(90)
+    expect(story.hour).toBe(hour)
+    g.travel('gift')
+    ticks(60)
+    expect(story.hour).toBeCloseTo(hour + 0.05)
+    story.hour = 23.9999
+    ticks(2)
+    expect(story.hour).toBeLessThan(0.01)
+  })
+  it('requires two night photos and does not give parcel rewards twice', () => {
+    g.reset(true)
+    const story = g.roam.stories
+    g.travel('bund')
+    tap('KeyE')
+    tap('KeyQ')
+    expect(story.progress[0]).toBe(1)
+    story.hour = 21
+    ticks(275)
+    tap('KeyQ')
+    expect(story.progress[0]).toBe(2)
+    place(-64, -30)
+    ticks(275)
+    tap('KeyQ')
+    expect(story.done).toBe(1)
+    g.travel('bakery')
+    tap('KeyE')
+    g.travel('gift')
+    place(17, 31)
+    tap('KeyE')
+    expect(story.done).toBe(2)
+    const score = g.score
+    tap('KeyE')
+    expect(g.score).toBe(score)
+    expect(g.news.seen.has('errand1')).toBe(true)
+  })
+  it('restarts the timed route and requires the fountain before feeding fish', () => {
+    g.reset(true)
+    const story = g.roam.stories
+    g.travel('park')
+    tap('KeyE')
+    place(0, 56)
+    expect(story.timer).toBeGreaterThan(17)
+    place(0, 60)
+    ticks(1082)
+    expect(story.progress[2]).toBe(1)
+    for (const [x, z] of [
+      [0, 56],
+      [5, 63],
+      [0, 71],
+      [-6, 78],
+    ])
+      place(x, z)
+    expect(story.done).toBe(1)
+    g.travel('aquarium')
+    tap('KeyE')
+    place(-20, -32)
+    tap('KeyE')
+    expect(story.progress[3]).toBe(1)
+    g.travel('green')
+    place(20, -31)
+    tap('KeyE')
+    expect(story.progress[3]).toBe(2)
+    g.travel('aquarium')
+    place(-20, -32)
+    tap('KeyE')
+    expect(story.done).toBe(2)
+    g.reset(true)
+    expect(g.roam.stories.done).toBe(0)
+  })
+  it('waits at the kerb then crosses on green and investigates a motionless panda', () => {
+    g.reset(true)
+    g.travel('road')
+    const walker = g.npcs.find((n) => n.home.x === -2.5 && n.home.z === 29.3)!
+    ticks(80)
+    expect(walker.pos.z).toBeCloseTo(29.3)
+    ticks(250)
+    expect(walker.pos.z).toBeCloseTo(18.7, 0)
+    place(0, 32)
+    tap('KeyF')
+    ticks(5)
+    expect(g.npcs.some((n) => n.state === 'inspect')).toBe(true)
+  })
+})
 describe('Open city', () => {
   it('links the zoo and west by bus without a gate quota and carries the souvenir both ways', () => {
     g.reset(true)

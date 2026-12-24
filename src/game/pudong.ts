@@ -17,7 +17,7 @@ export const skyline: Solid[] = []
 function block(x: number, z: number, w: number, d: number, h: number) {
   skyline.push({ x, z, w, d, h, y: h / 2 })
 }
-block(-20, 19, 15, 4.3, 5)
+block(-20, -38, 15, 4.3, 5)
 block(0, baseZ, 6, 6, 48)
 block(metro.x, metro.z - 2.35, 4.65, 2.7, 3.8)
 block(-22, 5, 14, 14, 12)
@@ -59,7 +59,10 @@ export const commuters = [
   [11, -19],
   [4, -30],
   [-6, -32],
-  [-16, 29],
+  [-16, -29],
+  [15, -29],
+  [24, -26],
+  [-24, -30],
   [19, 32],
 ]
 export const eastBlocked = (x: number, z: number) =>

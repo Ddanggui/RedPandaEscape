@@ -1,3 +1,4 @@
+import { Stories } from './stories'
 import type { Game } from './game'
 import type { CityRun } from './cityRun'
 import type { Solid } from './layout'
@@ -18,7 +19,7 @@ export const destinations: Record<string, Destination> = {
   den: { area: 'den', name: '小熊猫馆', detail: '爬树 · 翻墙', x: 0, z: 7, yaw: 0 },
   pearl: { area: 'east', name: '东方明珠', detail: '攀登 · 滑翔', x: 0, z: 31, yaw: 0 },
   green: { area: 'east', name: '陆家嘴中心绿地', detail: '锦鲤 · 喷泉弹射', x: 14, z: -21, yaw: -0.53 },
-  aquarium: { area: 'east', name: '海洋水族馆', detail: '投喂鱼群', x: -20, z: 34, yaw: 0 },
+  aquarium: { area: 'east', name: '海洋水族馆', detail: '投喂鱼群', x: -20, z: -26.45, yaw: 0 },
 }
 export const shops = [
   { id: 'mart', side: 1, z: 37, width: 12, title: '橙子便利店', color: '#08755f' },
@@ -76,7 +77,7 @@ export const activities = [
   ['creek', -64, -30, 6.5, '向游船挥爪', '外白渡桥上举爪，苏州河游船全员回应'],
   ['post', -82, 17, 3.5, '寄出爪印明信片', '一封寄回动物园的信，落款只有一枚爪印'],
   ['green', 20, -31, 6, '启动喷泉弹射', '中心绿地喷泉突然多了一朵橘色水花'],
-  ['aquarium', -20, 25, 5, '投喂鱼群', '水族馆的鱼排起了队，等小熊猫开饭'],
+  ['aquarium', -20, -32, 5, '投喂鱼群', '水族馆的鱼排起了队，等小熊猫开饭'],
 ] as const
 export class Roam {
   city?: CityRun
@@ -92,7 +93,10 @@ export class Roam {
   feed = 0
   spray = 0
   wave = 0
-  constructor(private g: Game) {}
+  stories: Stories
+  constructor(private g: Game) {
+    this.stories = new Stories(g)
+  }
   get area(): Area {
     return this.g.indoor ? 'den' : this.g.outside ? 'zoo' : this.g.city!.east ? 'east' : 'west'
   }
@@ -110,6 +114,7 @@ export class Roam {
     return areas[this.area]
   }
   tick(dt: number) {
+    this.stories.tick(dt)
     for (const k of ['speed', 'spring', 'dance', 'feed', 'spray', 'wave'] as const)
       this[k] = Math.max(0, this[k] - dt)
   }
@@ -127,9 +132,13 @@ export class Roam {
       const dest = destinations[id]
       if (dest.area !== this.area || Math.hypot(x - g.pos.x, z - g.pos.z) > r) continue
       const wear = id === 'gift' || id === 'flowers'
-      g.context = 'E · ' + (wear && this.hat === id ? '摘下头饰' : prompt)
+      g.context =
+        id === 'gift' && this.stories.progress[1] === 1
+          ? 'E · 交付蝴蝶酥'
+          : 'E · ' + (wear && this.hat === id ? '摘下头饰' : prompt)
       if (!g.input.press('KeyE')) return
-      if (wear) this.hat = this.hat === id ? '' : id
+      if (wear && !(id === 'gift' && this.stories.progress[1] === 1))
+        this.hat = this.hat === id ? '' : id
       if (id === 'mart') {
         this.speed = 24
         g.energy = 100
@@ -162,6 +171,7 @@ export class Roam {
         if (this.count === 3) g.award('walker')
         if (id === 'gift') g.award('gift')
       }
+      this.stories.action(id)
       g.ding('chirp')
       g.burst(g.pos, 15)
       return

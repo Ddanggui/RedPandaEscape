@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { districtLights } from './architecture'
 import { group, box, ball, tube, sign, bake, rod, mesh, put, type Parent } from './shapes'
 import type { Game } from '../game/game'
 import type { CityRun } from '../game/cityRun'
@@ -217,6 +218,7 @@ export class PudongView {
     light.shadow.mapSize.set(2048, 2048)
     light.shadow.normalBias = 0.024
     light.shadow.bias = -0.00016
+    districtLights(s, true)
     cityscape(s)
     plaza(s)
     this.life = new EastLife(s)
@@ -245,6 +247,15 @@ export class PudongView {
       const { x, z, angle } = cabAt(t, i)
       taxi.position.set(x, 0, z)
       taxi.rotation.y = angle
+      // Occlude only the taxi between the chase camera and the player, never its collision.
+      const dx = c.position.x - p.x,
+        dz = c.position.z - p.z
+      const u = clamp(((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz || 1))
+      taxi.visible = !(
+        u > 0.08 &&
+        p.y + u * (c.position.y - p.y) < 2.5 &&
+        Math.hypot(x - p.x - u * dx, z - p.z - u * dz) < 2.45
+      )
     })
     this.markers[1].visible =
       p.distanceTo(this.markers[0].position) > 4 && !state.height && !state.flying

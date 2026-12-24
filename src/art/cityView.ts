@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { districtLights } from './architecture'
 import { Crossing, wharf, bundFront } from './river'
 import { District } from './neighborhood'
 import { streetScene } from './shanghai'
@@ -63,12 +64,13 @@ export class CityView {
       tube(pin, '#ffbf22', 0, -0.65, 0, 0.24, 0, 0.42, 4)
       return m
     })
+    districtLights(s, false)
     this.subway = new Subway(s)
     this.crossing = new Crossing(s)
     wharf(street, 10, -45.6, '金陵东路渡口')
     for (const k of [-1, 1]) {
-      bundFront(street, k * 22, -18, k === 1 ? 1 : 2, Math.PI)
-      bundFront(street, k * 38, -18, 0, Math.PI)
+      bundFront(street, k * 22, -19.1, k === 1 ? 1 : 2, Math.PI)
+      bundFront(street, k * 38, -19.1, 0, Math.PI)
     }
   }
   update(g: Game, run: CityRun) {
@@ -89,6 +91,11 @@ export class CityView {
     this.sun.target.position.set(x, 0, z)
     if (run.ride) return
     this.district.update(g)
+    if (p.z < -34 && Math.cos(g.input.yaw) > 0.8 && g.input.pitch < 0.19) {
+      const lift =
+        T.MathUtils.smoothstep(-p.z, 34, 37) * T.MathUtils.smoothstep(0.19 - g.input.pitch, 0, 0.15)
+      cam.lookAt(g.aim.x, g.aim.y + 0.53 + lift * 0.87, g.aim.z)
+    }
     this.markers.forEach((m, i) => {
       m.visible = i === 3 ? g.news.trends.size >= 2 && !run.won : !g.news.trends.has(i)
       const pin = m.children[0]

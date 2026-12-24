@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bundDetails } from './architecture'
 import { group, box, ball, tube, sign, bake, rod, mesh, type Parent } from './shapes'
 import { voyage } from '../game/pudong'
 import type { Game } from '../game/game'
@@ -8,11 +9,16 @@ const white = '#fff3dc',
   red = '#d54137',
   brass = '#eba948'
 // Limestone colonnades, customs clock and the copper roof along Zhongshan East First Road.
+const clocks = new WeakMap<Parent, T.Group[]>()
+export function setClocks(scene: T.Scene, hour: number) {
+  clocks.get(scene)?.forEach((hand, i) => (hand.rotation.z = (-Math.PI * 2 * hour) / (i % 2 ? 1 : 12)))
+}
 export function bundFront(p: Parent, x: number, z: number, type: number, rotation = 0) {
   const f = group(p, x, 0, z)
   f.rotation.y = rotation
   const h = type === 2 ? 15 : 11,
     w = 14
+  bundDetails(f, type, h)
   box(f, '#c8ab8a', 0, h / 2, 0, w, h, 9)
   for (const y of [0.6, 3.4, 8.9, h, h + 0.5]) box(f, white, 0, y, 0, w + 0.65, 0.35, 9.7)
   for (let j = -3; j <= 3; j++) {
@@ -43,8 +49,16 @@ export function bundFront(p: Parent, x: number, z: number, type: number, rotatio
           0.23,
           0.03,
         ).rotation.z = (-n * Math.PI) / 6
-      rod(a, blue, [0, 0, 2.83], [0.74, 0.64, 2.83], 0.084)
-      rod(a, blue, [0, 0, 2.83], [-1, 0.7, 2.83], 0.064)
+      let scene = p
+      while (scene.parent) scene = scene.parent
+      if (!clocks.has(scene)) clocks.set(scene, [])
+      const face = group(p, x, h + 6, z)
+      face.rotation.y = rotation + a.rotation.y
+      for (const length of [0.91, 1.27]) {
+        const hand = group(face, 0, 0, 2.84)
+        rod(hand, blue, [0, 0, 0], [0, length, 0], length < 1 ? 0.09 : 0.067)
+        clocks.get(scene)!.push(hand)
+      }
     }
     for (let n = 0; n < 4; n++) box(f, white, 0, h + 8 + n * 0.58, 0, 6 - n, 0.6, 6 - n)
     tube(f, brass, 0, h + 11, 0, 0.07, 0.15, 4)

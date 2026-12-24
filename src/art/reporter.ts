@@ -20,7 +20,12 @@ export class Reporter {
       range = 5,
       alt = 2.43,
       angle = g.input.yaw
-    if (id.startsWith('visit-')) {
+    if (id === 'night-bund' || id === 'errand0') {
+      angle = id === 'night-bund' ? 0 : Math.PI / 2
+      range = 5.4
+      alt = 1.06
+      y = 2.22
+    } else if (id.startsWith('visit-')) {
       range = 5.7
       alt = p.y + 1.65
       y = p.y + 0.69

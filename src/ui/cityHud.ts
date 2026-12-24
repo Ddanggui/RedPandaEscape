@@ -34,7 +34,7 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
   c.fillStyle = '#b3d4ab'
   c.fillRect(0, 0, size, size)
   c.translate(size / 2, size / 2)
-  if (!large) c.rotate(g.input.yaw)
+  c.rotate(large ? Math.PI / 2 : g.input.yaw)
   c.scale(u, u)
   if (!large) c.translate(-g.pos.x, -g.pos.z)
   else if (!g.city?.east) c.translate(29, -23)
@@ -68,7 +68,7 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
   const label = (x: number, z: number, txt: string, bg = '') => {
     c.save()
     c.translate(x, z)
-    if (!large) c.rotate(-g.input.yaw)
+    c.rotate(large ? -Math.PI / 2 : -g.input.yaw)
     c.scale(1 / u, 1 / u)
     if (bg) {
       c.fillStyle = bg
@@ -80,6 +80,12 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
     c.textBaseline = 'middle'
     c.font = '900 ' + (large ? 19 : 17) + 'px Microsoft YaHei,sans-serif'
     c.fillStyle = bg ? 'white' : '#1a3836'
+    if (large && !bg) {
+      c.strokeStyle = '#fff3d9'
+      c.lineWidth = 4
+      c.lineJoin = 'round'
+      c.strokeText(txt, 0, 0)
+    }
     c.fillText(txt, 0, 0)
     c.restore()
   }
@@ -90,9 +96,9 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
       [metro, 'M'],
     ] as const) {
       label(s.x, s.z, k, k === '★' ? '#cf2455' : '#1564a8')
-      if (large) label(s.x, s.z - 6.6, s.short)
+      if (large) label(s.x + 6.6, s.z, s.short)
     }
-    if (large) label(0, 50, '黄浦江')
+    if (large) label(-23, 48, '黄浦江')
   } else {
     spots.forEach((s, i) => {
       label(
@@ -101,11 +107,11 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
         g.news.trends.has(i) ? '✓' : String(i + 1),
         g.news.trends.has(i) ? '#0c7654' : '#b23329',
       )
-      if (large) label(s.x + (i === 0 ? 0 : i === 1 ? -9 : 10), s.z + (i === 0 ? -7 : 7), s.name)
+      if (large) label(s.x + (i === 1 ? -24 : i === 2 ? 17 : 9), s.z, s.name)
     })
     label(pier.x, pier.z, '船', '#1564a8')
     label(bund.x, bund.z, '★', '#af381f')
-    if (large) label(0, -52, '外滩观景台 · 金陵东路渡口')
+    if (large) label(26, -32, '外滩 · 金陵东路渡口')
   }
   for (const [id, x, z] of activities) {
     if (id === 'gift' || (id === 'green' || id === 'aquarium') !== g.city?.east) continue
@@ -126,9 +132,12 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
   if (large && !g.city?.east) {
     label(-23, 79, '人民公园')
     label(-67, 5, '苏州河')
-    label(-65, -38, '外白渡桥')
-    label(-78, 28, '邮政博物馆')
+    label(-75, -32, '外白渡桥')
+    label(-92, 23, '邮政博物馆')
   }
+  if (large) label(g.city?.east ? -49 : -104, g.city?.east ? 47 : 96, '↑北')
+  const ring = g.roam.stories.nextRing
+  if (ring && !g.city?.east) label(ring[0], ring[1], '跑', '#bd5542')
   c.translate(g.pos.x, g.pos.z)
   c.rotate(-g.facing)
   const r = large ? 3.3 : 6

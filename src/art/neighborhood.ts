@@ -223,13 +223,16 @@ export class EastLife {
       ball(p, '#ffdee1', x - 0.4, 3.61, z, 1.16, 0.92, 1.11, 1)
     }
     sign(s, '陆家嘴中心绿地', 20, 2.06, -37.1, 6.3, 1.26)
-    box(p, '#10588a', -20, 2.52, 17.31, 15, 5.06, 0.54)
-    box(p, '#16a4bc', -20, 2.34, 17.6, 14.76, 4.36, 0.09)
-    for (const k of [-1, 1]) box(p, blue, -20 + k * 7.36, 2.41, 19, 0.42, 4.82, 4.27)
-    box(p, blue, -20, 4.82, 19, 15.3, 0.5, 4.52)
-    box(p, white, -20, 0.31, 19, 15.12, 0.62, 4.38)
+    bake(p)
+    const tank = group(s, 0, 0, -57)
+    const walls = group(tank)
+    box(walls, '#10588a', -20, 2.52, 17.31, 15, 5.06, 0.54)
+    box(walls, '#16a4bc', -20, 2.34, 17.6, 14.76, 4.36, 0.09)
+    for (const k of [-1, 1]) box(walls, blue, -20 + k * 7.36, 2.41, 19, 0.42, 4.82, 4.27)
+    box(walls, blue, -20, 4.82, 19, 15.3, 0.5, 4.52)
+    box(walls, white, -20, 0.31, 19, 15.12, 0.62, 4.38)
     const pane = mesh(
-      s,
+      tank,
       new T.BoxGeometry(14.3, 4, 0.07),
       new T.MeshBasicMaterial({ color: '#76edfc', transparent: true, opacity: 0.19, depthWrite: false }),
       -20,
@@ -240,7 +243,7 @@ export class EastLife {
     for (let j = 0; j < 37; j++) {
       const x = -26.6 + j * 0.368
       rod(
-        p,
+        walls,
         j % 3 ? '#329577' : '#e98260',
         [x, 0.56, 18.4],
         [x + 0.32, 1.21 + 0.42 * Math.sin(j), 18.62],
@@ -248,10 +251,26 @@ export class EastLife {
         0.081,
       )
     }
-    bake(p)
-    sign(s, '上海海洋水族馆', -20, 5.14, 21.3, 7.6, 1.41, white, '#12649b')
+    // Twin glass pyramids, set back behind the viewing window.
+    for (const [x, width] of [
+      [-22.8, 4.55],
+      [-15.18, 2.74],
+    ]) {
+      const roof = group(walls, x, 5.01, 18.9)
+      roof.scale.z = 0.51
+      const height = width * 0.94
+      tube(roof, '#3187a2', 0, height / 2, 0, 0, width * Math.SQRT2, height, 4).rotation.y = Math.PI / 4
+      for (let j = -4; j <= 4; j++)
+        rod(roof, '#9ad8dc', [(width * j) / 4, 0, width + 0.03], [0, height, 0], 0.045)
+      for (let j = 1; j < 5; j++) {
+        const w = width * (1 - j / 5)
+        box(roof, '#9ad8dc', 0, (height * j) / 5, w + 0.056, w * 2, 0.064, 0.07)
+      }
+    }
+    bake(walls)
+    sign(tank, '上海海洋水族馆', -20, 5.14, 21.3, 7.6, 1.41, white, '#12649b')
     for (let j = 0; j < 28; j++) {
-      const f = group(s)
+      const f = group(j < 20 ? tank : s)
       const c = [gold, '#ff6330', white, '#e94662'][j % 4]
       ball(f, c, 0, 0, 0, 0.42, 0.24, 0.16, 1)
       ball(f, white, 0, 0, 0, 0.082, 0.23, 0.17, 1)

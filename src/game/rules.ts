@@ -27,6 +27,7 @@ export function exitAt(x: number, z: number, open: boolean) {
   return ''
 }
 export const awards = {
+  neighbor: '上海好邻居',
   gift: '双倍熊猫',
   walker: '上海街溜子',
   collector: '全城爪印',
@@ -57,6 +58,7 @@ export const awards = {
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
+  neighbor: '同一局完成四件街坊委托',
   gift: '在纪念品店戴上熊猫帽',
   walker: '在三个漫游点互动',
   collector: '同一轮收集九枚漫游印章',

@@ -86,6 +86,10 @@ export const cityWalls: Solid[] = [
   solid(-96, 24, 0.45, 143, 11),
   solid(37, 24, 0.45, 143, 11),
 ]
+export const crossings = streets.flatMap((z) => [
+  [-2.5, z + 5.3],
+  [2.5, z - 5.3],
+])
 export const pedestrians = [
   [-3, 31],
   [3, 33],
@@ -116,8 +120,9 @@ export const pedestrians = [
   [13, 78],
   [-23, 67],
   [-33, 80],
-  [27, 5],
-  [-27, -16],
+  [28.8, 5],
+  [-28.8, -16],
+  ...crossings,
 ]
 export const pedestrianBlocked = (x: number, z: number) =>
   x < -95 ||

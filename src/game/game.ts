@@ -92,8 +92,9 @@ export class Game {
     this.sim.player.setTranslation(this.pos, true)
     this.input.yaw = d.yaw
     this.facing = d.yaw + Math.PI
-    this.input.pitch = 0.21
-    this.input.distance = id === 'gift' ? 6.22 : 5.6
+    this.input.pitch =
+      id === 'bund' ? 0.04 : id === 'aquarium' ? 0.035 : id === 'pearl' || id === 'road' ? 0.12 : 0.21
+    this.input.distance = id === 'aquarium' ? 4.48 : id === 'gift' ? 6.22 : id === 'bund' ? 6.8 : 5.6
     this.news.pending = []
     this.news.live = 0
     this.toastTime = 0
@@ -455,7 +456,9 @@ export class Game {
       }
     }
     this.city?.interact()
-    if (!this.city?.busy) this.roam.interact()
+    if (!this.city?.busy) {
+      if (!this.roam.stories.talk()) this.roam.interact()
+    }
     if (this.city?.busy) return
     if (!this.climbing && i.press('KeyC')) {
       if (this.held) {
@@ -571,6 +574,7 @@ export class Game {
     }
     if (this.zone === 0) this.report(0)
     this.city?.pose()
+    this.roam.stories.pose()
   }
   motion(dt: number) {
     const p = this.pos,
@@ -740,6 +744,11 @@ export class Game {
     const dt = cfg.dt,
       i = this.input
     if (this.menu || this.end) return
+    if (i.press('KeyT')) this.roam.stories.skip()
+    if (i.press('KeyJ') && !this.city?.ride) {
+      this.panel('jobs')
+      return
+    }
     if (i.press('KeyM') && !this.city?.ride) {
       this.panel('world')
       return
@@ -797,7 +806,20 @@ export class Game {
         this.burst(n.pos)
         this.ding('bonk')
       }
-      if (n.tick(p, this.time, dt, this.heat, this.dead, this.started, this.outside && this.news.ready))
+      if (
+        n.tick(
+          p,
+          this.time,
+          dt,
+          this.heat,
+          this.dead,
+          this.started,
+          this.outside && this.news.ready,
+          this.roam.stories.night,
+          !!this.roam.dance,
+          this.city?.time ?? 0,
+        )
+      )
         caught = true
     }
     if (caught && !this.grace) this.capture += dt

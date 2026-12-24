@@ -1,0 +1,173 @@
+#clock,
+#jobs,
+#follow {
+  position: absolute;
+  font-size: 14px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: #fff2cf;
+  gap: 5px;
+}
+#jobs[hidden],
+#follow[hidden] {
+  display: none;
+}
+#clock {
+  top: 24px;
+  left: 264px;
+  min-width: 93px;
+  font-variant-numeric: tabular-nums;
+}
+#clock.dark {
+  background: #273861;
+  color: #fff4b7;
+}
+#jobs {
+  right: 27px;
+  top: 232px;
+  background: #ffcd62;
+}
+#follow {
+  left: 29px;
+  top: 189px;
+  background: #fff2c5;
+  color: #78401d;
+}
+#jobs kbd {
+  font-size: 11px;
+}
+#modal #journal {
+  width: min(680px, 96vw);
+  text-align: left;
+}
+.letters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.letters article {
+  background: #fffcf0;
+  border-radius: 14px;
+  border: 1px solid #e6cd92;
+  border-top: 5px solid var(--accent);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#journal article small {
+  color: var(--accent);
+  font-size: 12px;
+}
+.letters h2 {
+  font-size: 20px;
+  margin: 5px 0 0;
+}
+#modal .letters p {
+  margin: 6px 0;
+  line-height: 1.5;
+  color: #65543e;
+}
+.letters strong {
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--accent);
+}
+.letters button,
+.letters b {
+  font-size: 14px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border-radius: 12px;
+}
+.letters b {
+  color: #14684d;
+}
+#journal footer span {
+  margin-right: auto;
+  font-size: 12px;
+}
+#modal #journal footer {
+  position: sticky;
+  bottom: -24px;
+  padding: 10px 0;
+  background: #fff4d4;
+  align-items: center;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #clock,
+  #jobs,
+  #follow {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  #clock {
+    left: 12px;
+    top: 134px;
+    min-width: 74px;
+  }
+  #hud:has(#pointer:not([hidden])) #clock {
+    top: 179px;
+  }
+  #jobs {
+    right: 14px;
+    top: 169px;
+  }
+  #jobs kbd {
+    display: none;
+  }
+  #follow {
+    left: 12px;
+    top: 174px;
+  }
+  #modal #journal {
+    padding: 14px;
+  }
+  #modal #journal footer {
+    bottom: -14px;
+  }
+}
+@media (max-width: 580px) {
+  .letters {
+    grid-template-columns: 1fr;
+  }
+  #journal footer button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  #journal footer span {
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) {
+  #clock,
+  #hud:has(#pointer:not([hidden])) #clock {
+    top: 13px;
+    left: 195px;
+  }
+  #follow {
+    top: 125px;
+  }
+  #jobs {
+    top: 126px;
+    right: 105px;
+  }
+}
+@media (max-width: 850px) and (min-height: 541px), (pointer: coarse) and (min-height: 541px) {
+  #hud #dispatch {
+    top: 212px;
+  }
+  #hud #toast {
+    top: 212px;
+    max-width: 94vw;
+    text-align: center;
+    white-space: normal;
+    width: max-content;
+  }
+  body.onair #hud #toast {
+    top: 255px;
+  }
+  #hud .medal {
+    top: 38%;
+  }
+}

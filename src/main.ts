@@ -1,6 +1,8 @@
 import licenses from '../THIRD-PARTY.txt?raw'
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
+import { setClocks } from './art/river'
+import { Daylight } from './art/daylight'
 import { Reporter } from './art/reporter'
 import { Game } from './game/game'
 import { cfg } from './game/rules'
@@ -13,7 +15,8 @@ async function boot() {
   document.body.appendChild(document.createComment(licenses))
   await R.init()
   mount()
-  const reporter = new Reporter()
+  const reporter = new Reporter(),
+    daylight = new Daylight()
   const game = new Game(canvas),
     hud = new Hud(game)
   const resize = () => {
@@ -42,6 +45,8 @@ async function boot() {
     }
     if (!game.menu && (!game.end || game.news.pending.length > 0)) {
       game.draw(dt)
+      daylight.update(game)
+      setClocks(game.scene, game.roam.stories.hour)
       const queue = game.news.pending
       for (let i = queue.length - 1; i >= 0; i--) {
         if (queue[i].delay > 0) continue

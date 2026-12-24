@@ -1,6 +1,7 @@
 import type { Game } from '../game/game'
 import { awards, hints, type Award, save } from '../game/rules'
 import './style.css'
+import { toolbar, bindJobs, updateJobs, journal } from './jobs'
 import { showWorld, worldButton } from './world'
 import { cityGuide, cityMap, celebrate } from './cityHud'
 import { pressUI, bulletin, paper, directory, drawGardenMap } from './safariHud'
@@ -38,9 +39,9 @@ export function mount() {
  <div id="stick"><div id="nub"></div></div>
  <nav>${controls.map(([k, a, c]) => '<button data-key="' + c + '"><kbd>' + k + '</kbd>' + a + '</button>').join('')}</nav>
  <aside id="tips"><b>WASD</b> 移动　<b>Shift</b> 冲刺　拖动转向</aside>
- ${worldButton}${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
+ ${toolbar}${worldButton}${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
 }
-const guide = `<p><b>全城漫游</b>　按 M 或点「全城」可随时选择目的地，保留本局新闻和分数。动物园与南京东路有往返巴士。九个打卡点按 E 互动收集爪印。点地图中的「追踪挑战」恢复任务引导。</p><p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
+const guide = `<p><b>上海的一天</b>　点左上角时钟或按 T 快进到下一时段。按 J 查看街坊委托，前往地点后靠近委托人按 E 接单。点左侧追踪提示可重新选目标。</p><p><b>全城漫游</b>　按 M 或点「全城」可随时选择目的地，保留本局新闻和分数。动物园与南京东路有往返巴士。九个打卡点按 E 互动收集爪印。点地图中的「追踪挑战」恢复任务引导。</p><p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
  <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
  <p><b>外园任选两项</b>　长颈鹿旁按 Q 举手、火烈鸟湖里按 R 翻滚、熊猫竹林按 E 敲饭铃。往北到正门按 E 开闸，再冲出大门。点击左上角任务查看地图，N 打开园区快报。</p>
  <p><b>第三关 · 上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
@@ -54,6 +55,7 @@ export class Hud {
   map = (get('map') as HTMLCanvasElement).getContext('2d')!
   bubbles: HTMLDivElement[] = []
   constructor(public g: Game) {
+    bindJobs(g)
     get('world').onclick = () => {
       if (!g.city?.ride) g.panel('world')
     }
@@ -78,6 +80,10 @@ export class Hud {
     const el = get('modal')
     el.hidden = !k
     if (!k) return
+    if (k === 'jobs') {
+      journal(g, el)
+      return
+    }
     if (k === 'world') {
       showWorld(g, el)
       return
@@ -224,6 +230,7 @@ export class Hud {
       this.bubbles = g.npcs.map(() => get('bubbles').appendChild(document.createElement('div')))
     }
     bulletin(g)
+    updateJobs(g)
     get('world').hidden = !!g.city?.ride
     if (g.roam.active && !g.city?.busy && !g.city?.pearl.flying) {
       get('pointer').hidden = true
@@ -235,6 +242,7 @@ export class Hud {
         (g.roam.speed ? '加速 ' + Math.ceil(g.roam.speed) + 's  ' : '') +
         (g.roam.spring ? '高跳 ' + Math.ceil(g.roam.spring) + 's' : '')
     }
+    if (g.roam.stories.tracked >= 0 && !g.city?.busy) get('pointer').hidden = true
     this.drawMap()
     const str = (id: string, s: string) => {
       const e = get(id)
@@ -275,8 +283,9 @@ export class Hud {
     document.body.classList.toggle('danger', g.capture > 0)
     for (const [i, n] of g.npcs.entries()) {
       const el = this.bubbles[i],
-        txt =
-          n.state === 'photo'
+        txt = n.line
+          ? n.line
+          : n.state === 'photo'
             ? '咔嚓！'
             : n.state === 'chase'
               ? '别跑！'
