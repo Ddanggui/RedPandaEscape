@@ -1,3 +1,4 @@
+import { pedestrians, pedestrianBlocked } from './city'
 import { Person } from '../art/person'
 import { angle, clamp, wet } from './rules'
 import { zooHomes, parkPond, zooScenery } from './safari'
@@ -42,8 +43,9 @@ export class Citizen {
     scene: T.Scene,
     public i: number,
     public outdoor = false,
+    public city = false,
   ) {
-    this.keeper = outdoor ? i < 3 : i === 0
+    this.keeper = city ? false : outdoor ? i < 3 : i === 0
     this.model = new Person(
       this.keeper,
       [
@@ -59,7 +61,7 @@ export class Citizen {
       ][i % 9],
       i,
     )
-    const h = outdoor ? zooHomes[i] : homes[i]
+    const h = city ? pedestrians[i] : outdoor ? zooHomes[i] : homes[i]
     this.home = new T.Vector3(h[0], 0, h[1])
     this.pos = this.model.root.position
     this.pos.copy(this.home)
@@ -102,8 +104,8 @@ export class Citizen {
       speed = 0
     if (this.state === 'stroll') {
       const a = t * 0.46 + this.i * 2.41
-      dx = this.home.x + Math.sin(a) * 1.1 - r.x
-      dz = this.home.z + Math.cos(a) * 0.86 - r.z
+      dx = this.home.x + Math.sin(a) * (this.city ? 3.5 : 1.1) - r.x
+      dz = this.home.z + Math.cos(a) * (this.city ? 1.8 : 0.86) - r.z
       speed = active ? Math.min(0.92, Math.hypot(dx, dz) * 2) : 0
       if (this.outdoor && this.i === 0 && diverted) {
         dx = -13 - r.x
@@ -122,14 +124,14 @@ export class Citizen {
     if (active && d < 0.87 && d > 0.001 && p.y < 1.55) {
       const x = p.x + ((r.x - p.x) * 0.875) / d,
         z = p.z + ((r.z - p.z) * 0.875) / d
-      if (!blocked(x, z, this.outdoor)) r.set(x, 0, z)
+      if (this.city ? !pedestrianBlocked(x, z) : !blocked(x, z, this.outdoor)) r.set(x, 0, z)
     }
     if (this.state === 'chase' && d <= 0.91) speed = 0
     if (speed > 0) {
       for (const offset of [0, 0.52, -0.52, 1, -1, 1.58, -1.58, 2.2, -2.2]) {
         const x = r.x + Math.sin(yaw + offset) * dt * speed,
           z = r.z + Math.cos(yaw + offset) * dt * speed
-        if (!blocked(x, z, this.outdoor)) {
+        if (this.city ? !pedestrianBlocked(x, z) : !blocked(x, z, this.outdoor)) {
           r.set(x, 0, z)
           moved = true
           break
@@ -143,5 +145,5 @@ export class Citizen {
     return this.state === 'chase' && d < 0.96 && p.y < 1.24
   }
 }
-export const crowd = (s: T.Scene, outdoor = false) =>
-  (outdoor ? zooHomes : homes).map((_, i) => new Citizen(s, i, outdoor))
+export const crowd = (s: T.Scene, outdoor = false, city = false) =>
+  (city ? pedestrians : outdoor ? zooHomes : homes).map((_, i) => new Citizen(s, i, outdoor, city))

@@ -1,14 +1,15 @@
 import type { Game } from '../game/game'
 import { landmarks, dist, pads, region } from '../game/safari'
+import { nextCity } from '../game/city'
 import './safari.css'
 export const pressUI = `<button id="press" title="园区快报 (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="19"><path d="M4 3h16v18H4zM7 8h10M7 12h5v5H7zM14 12h3m-3 4h3"/></svg>快报 <kbd>N</kbd><i></i></button>
 <button id="dispatch" hidden><b></b><span></span></button><div id="pointer" hidden><b>➤</b><span></span></div>`
 const $ = (s: string) => document.getElementById(s)!
 export function paper(g: Game) {
   const { stories } = g.news
-  return `<div class="imprint">上海野生动物园　/　第 ${String(stories.length).padStart(2, '0')} 期　/　园内特刊</div>
+  return `<div class="imprint">${g.city ? '上海同城　/　♥ ' + g.news.likes + ' 赞' : '上海野生动物园　/　园内特刊'}　/　第 ${String(stories.length).padStart(2, '0')} 期</div>
  ${g.end ? '<div class="result">出逃成功　' + g.score + ' 分　·　最高 ' + g.data.best + ' 分</div>' : ''}
- ${stories.length ? stories.map((a, i) => `<article class="${i === 0 ? 'lead' : ''}"><div><em>${a.tag}</em> <time>${a.time}</time></div><h2>${a.title}</h2>${a.photo ? '<img alt="现场抓拍" src="' + a.photo + '">' : ''}<p>${a.copy}</p></article>`).join('') : '<p>园内一切正常，记者正在等待第一条线索。</p><p>试试对游客举手，或者滚向一排路锥。</p>'}`
+ ${stories.length ? stories.map((a, i) => `<article class="${i === 0 ? 'lead' : ''}"><div><em>${a.tag}</em> <time>${a.time}</time></div><h2>${a.title}</h2>${a.photo ? '<img alt="现场抓拍" src="' + a.photo + '">' : ''}<p>${a.copy}</p>${a.likes ? '<div class="social"><b>♥ ' + a.likes + '</b>热评　' + a.reply + '</div>' : ''}</article>`).join('') : '<p>园内一切正常，记者正在等待第一条线索。</p><p>试试对游客举手，或者滚向一排路锥。</p>'}`
 }
 export function directory(g: Game) {
   return (
@@ -117,18 +118,49 @@ export function bulletin(g: Game) {
     push($('dispatch').children[1], latest.title)
   }
   push($('press').lastElementChild!, news.stories.length ? String(news.stories.length) : '')
-  $('pointer').hidden = !g.outside
-  document.body.classList.toggle('outdoor', g.outside)
+  $('pointer').hidden = g.indoor || !!g.city?.won
+  document.body.classList.toggle('underground', !!g.city?.ride)
+  $('press').title = g.city ? '上海快报 (N)' : '园区快报 (N)'
+  document.body.classList.toggle('outdoor', !g.indoor)
   document.body.classList.toggle('onair', show)
-  push($('mapbox').lastElementChild!, g.outside ? region(g.pos.x, g.pos.z) : '小熊猫馆')
-  if (!g.outside) return
-  const target = news.ready ? { x: 0, z: -44, short: '正门' } : news.next(g.pos)
+  push(
+    $('mapbox').lastElementChild!,
+    g.city
+      ? g.pos.z < -33
+        ? '外滩'
+        : g.pos.z > 24
+          ? '步行街'
+          : '人民广场'
+      : g.outside
+        ? region(g.pos.x, g.pos.z)
+        : '小熊猫馆',
+  )
+  if (g.indoor) return
+  const target = g.city
+    ? nextCity(g.pos, news.trends)
+    : news.ready
+      ? { x: 0, z: -44, short: '正门' }
+      : news.next(g.pos)
   const dx = target.x - g.pos.x,
     dz = target.z - g.pos.z
   const d = Math.round(dist(target, g.pos))
   const a = Math.atan2(dz, dx) + g.input.yaw
   ;($('pointer').firstElementChild as HTMLElement).style.transform = 'rotate(' + a + 'rad)'
   push($('pointer').lastElementChild!, target.short + ' ' + d + ' m')
+  if (g.city) {
+    const done = news.trends.size
+    push(
+      $('goal'),
+      g.city.won ? '上海 · 自由探索' : done >= 2 ? '去外滩拍头版照' : '上海热搜  ' + done + ' / 2',
+    )
+    push(
+      $('task'),
+      (done >= 2 ? (g.city.won ? '点击查看地图' : '到江边举手') : '任选两项 · 点此看地图') +
+        '  ♥ ' +
+        news.likes,
+    )
+    return
+  }
   push(
     $('goal'),
     g.open

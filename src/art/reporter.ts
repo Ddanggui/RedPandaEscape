@@ -41,13 +41,28 @@ export class Reporter {
       alt = 3
       range = 7.68
       angle = 0.32
-    } else if (id === 'win') {
-      x = p.x * 0.54
-      z = -42.64
-      range = 9.59
-      alt = 1.34
-      y = 3.39
-      angle = Math.PI
+    } else if (id === 'cover') {
+      range = 5.3
+      alt = 0.81
+      y = 2.21
+      angle = 0
+    } else if (id === 'trend2' && g.city?.ride) {
+      x = 0
+      z = 112
+      range = 6.8
+      alt = 1.42
+      y = 1.96
+      angle = 0
+    } else if (id === 'shanghai' || id === 'trend0' || id === 'trend1' || id === 'bunCatch') {
+      range = 6.8
+      angle = 0
+      alt = 1.52
+      y = 2.27
+    } else if (id === 'cab') {
+      range = 8
+      alt = 3.5
+      y = 3
+      angle = 0.2
     } else if (id === 'arrive') {
       y = 1.76
       alt = 2.61
@@ -78,11 +93,11 @@ export class Reporter {
       size = renderer.getSize(new T.Vector2())
     const w = Math.min(size.x, (size.y * 16) / 9, 960),
       h = (w * 9) / 16
-    const markers = g.outside ? g.outdoor!.markers : [],
+    const markers = g.outside ? g.outdoor!.markers : g.city ? g.cityView!.markers : [],
       wasVisible = markers.map((m) => m.visible)
     markers.forEach((m) => (m.visible = false))
     const hidden = g.npcs.filter((n) => !n.model.root.visible)
-    if (id.startsWith('report') || id === 'win') {
+    if (id.startsWith('report') || id === 'cover') {
       for (const n of g.npcs) n.model.root.visible = false
     }
     try {

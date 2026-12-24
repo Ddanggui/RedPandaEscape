@@ -1,6 +1,7 @@
 import type { Game } from '../game/game'
 import { awards, hints, type Award, save } from '../game/rules'
 import './style.css'
+import { cityGuide, cityMap, celebrate } from './cityHud'
 import { pressUI, bulletin, paper, directory, drawGardenMap } from './safariHud'
 const icon = (path: string) =>
   '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"><path d="' +
@@ -36,11 +37,12 @@ export function mount() {
  <div id="stick"><div id="nub"></div></div>
  <nav>${controls.map(([k, a, c]) => '<button data-key="' + c + '"><kbd>' + k + '</kbd>' + a + '</button>').join('')}</nav>
  <aside id="tips"><b>WASD</b> 移动　<b>Shift</b> 冲刺　拖动转向</aside>
- ${pressUI}<div id="bubbles"></div><div id="modal" hidden></div>`
+ ${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
 }
 const guide = `<p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
  <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
  <p><b>外园任选两项</b>　长颈鹿旁按 Q 举手、火烈鸟湖里按 R 翻滚、熊猫竹林按 E 敲饭铃。往北到正门按 E 开闸，再冲出大门。点击左上角任务查看地图，N 打开园区快报。</p>
+ <p><b>第三关 · 上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
  <p>电脑用 WASD 移动、Shift 冲刺、空格跳跃，拖动画面转向，滚轮缩放。手机左手摇杆推到底冲刺，右手滑动转向。</p>
  <p>按住 R 蓄力，松开翻滚。左键或 X 扫尾，右键或 C 叼起、扔出。E 吃苹果恢复体力。Q 举手让游客拍照，也能吓愣饲养员。被追时按 F 装死，移动起身。</p>
  <p>连续撞击能加倍得分。关注度越高，饲养员追得越快。被捉后保留得分和钥匙。</p>`
@@ -59,7 +61,7 @@ export class Hud {
     for (const k of ['press', 'dispatch']) get(k).onclick = () => g.panel('news')
     for (const k of ['mission', 'mapbox'])
       get(k).onclick = () => {
-        if (g.outside) g.panel('map')
+        if (!g.indoor) g.panel('map')
       }
     this.bubbles = g.npcs.map(() => get('bubbles').appendChild(document.createElement('div')))
   }
@@ -74,23 +76,37 @@ export class Hud {
     const isPress = k === 'news' || !!g.end
     if (isPress) {
       el.innerHTML =
-        '<section class="pressPage"><h1>园区快报</h1>' +
+        '<section class="pressPage"><h1>' +
+        (g.city ? '上海快报' : '园区快报') +
+        '</h1>' +
         paper(g) +
         '<footer><button id="closePaper">' +
         (g.end ? '再逃一次' : '继续游戏') +
         '</button>' +
-        (g.end ? '<button id="again">重玩外园</button>' : '') +
+        (g.end ? '<button id="again">重玩市区</button><button id="explore">自由探索</button>' : '') +
         '</footer></section>'
       get('closePaper').onclick = () => (g.end ? g.reset(true) : g.panel(''))
-      if (g.end) get('again').onclick = () => g.resumeGarden()
+      if (g.end) {
+        get('again').onclick = () => g.resumeCity()
+        get('explore').onclick = () => {
+          g.end = ''
+          g.panel('')
+        }
+      }
       return
     }
     if (k === 'map') {
       el.innerHTML =
-        '<section class="mapPage"><h1>野生动物园导览</h1>' +
-        directory(g) +
+        '<section class="mapPage"><h1>' +
+        (g.city ? '上海街区导览' : '野生动物园导览') +
+        '</h1>' +
+        (g.city ? cityGuide(g) : directory(g)) +
         '<footer><button id="back">继续游戏</button></footer></section>'
-      drawGardenMap((get('bigMap') as HTMLCanvasElement).getContext('2d')!, g, true)
+      ;(g.city ? cityMap : drawGardenMap)(
+        (get('bigMap') as HTMLCanvasElement).getContext('2d')!,
+        g,
+        true,
+      )
       get('back').onclick = () => g.panel('')
       return
     }
@@ -100,12 +116,22 @@ export class Hud {
         ? guide
         : k === 'trophy'
           ? `<p>已解锁 ${g.data.awards.length} / ${Object.keys(awards).length}　·　最佳 ${g.data.best} 分</p><div class="list">${(Object.keys(awards) as Award[]).map((a) => '<div class="' + (g.data.awards.includes(a) ? 'won' : '') + '"><b>' + awards[a] + '</b><small>' + hints[a] + '</small></div>').join('')}</div><p>出馆记录　${g.data.routes.join(' · ') || '等待首次出馆'}</p>`
-          : `<p>上海野生动物园　·　${g.outside ? '外园' : '小熊猫馆'}</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
+          : `<p>${g.city ? '第三关 · 上海市区' : g.outside ? '第二关 · 上海野生动物园' : '第一关 · 小熊猫馆'}</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
     el.innerHTML = `<section><div class="logo">${panda}</div><h1>${title}</h1>${content}<footer><button id="resume">继续游戏</button>${k === 'pause' ? '<button id="guide">玩法</button><button id="restart">重新开始</button>' : ''}</footer></section>`
     if (k === 'pause' && !g.outside && g.unlocked) {
       const shortcut = document.createElement('button')
       shortcut.textContent = '前往外园'
       shortcut.onclick = () => g.resumeGarden()
+      el.querySelector('footer')!.appendChild(shortcut)
+    }
+    if (k === 'pause') {
+      const shortcut = document.createElement('button')
+      shortcut.textContent = g.city
+        ? '重玩市区'
+        : g.data.awards.includes('free')
+          ? '前往市区'
+          : '试玩第三关'
+      shortcut.onclick = () => g.resumeCity()
       el.querySelector('footer')!.appendChild(shortcut)
     }
     if (get('resume')) get('resume').onclick = () => g.panel('')
@@ -115,6 +141,7 @@ export class Hud {
   drawMap() {
     const g = this.g,
       c = this.map
+    if (g.city) return cityMap(c, g)
     if (g.outside) return drawGardenMap(c, g)
     c.setTransform(1, 0, 0, 1, 130, 130)
     c.fillStyle = '#aacf6f'
@@ -167,6 +194,7 @@ export class Hud {
   tick() {
     const g = this.g
     this.modal()
+    celebrate(g, cup)
     if (this.audio !== g.data.sound) {
       this.audio = g.data.sound
       get('audio').innerHTML = audio(this.audio)
@@ -183,8 +211,8 @@ export class Hud {
       if (e.textContent !== s) e.textContent = s
     }
     str('score', String(g.score))
-    if (!g.outside) str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
-    if (!g.outside)
+    if (g.indoor) str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
+    if (g.indoor)
       str('task', g.open ? '沿主路向北跑' : g.key ? '靠近大门，按 E 互动' : '找钥匙 · 爬树 · 翻栏')
     const bar = get('stamina').firstElementChild as HTMLElement
     bar.style.width = g.energy + '%'
@@ -204,6 +232,8 @@ export class Hud {
           ? '装死中 · 移动起身'
           : (matchMedia('(max-width:850px),(pointer:coarse)').matches
               ? g.context
+                  .replace('空格 · ', '跳跃 · ')
+                  .replace('X · 扫尾掀小笼', '扫尾 · 掀飞小笼包')
                   .replace('Q · ', '举手 · ')
                   .replace('R · ', '翻滚 · ')
                   .replace('E · ', '互动 · ')

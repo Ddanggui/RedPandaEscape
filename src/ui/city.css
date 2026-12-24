@@ -1,0 +1,179 @@
+#prize {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+.medal {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 28px 10px 10px;
+  border-radius: 48px 18px 18px 48px;
+  border: 3px solid #502811;
+  box-shadow:
+    0 5px #623213,
+    0 0 0 5px #ffed94,
+    0 9px 28px #67322280;
+  background: linear-gradient(115deg, #ffd237, #fff2a4 50%, #ffbf22);
+  color: #592a16;
+  white-space: nowrap;
+  animation: prizePop 2.45s both;
+  z-index: 1;
+}
+.medal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, #fffde8ca 50%, transparent 70%);
+  border-radius: inherit;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: shine 0.8s 0.18s 2;
+}
+.medal i {
+  display: grid;
+  place-items: center;
+  color: #ffec80;
+  background: #d44b20;
+  border: 3px solid #fff4ae;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+}
+.medal svg {
+  width: 30px;
+  height: 30px;
+}
+.medal small,
+.medal strong {
+  display: block;
+  text-align: center;
+}
+.medal small {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #9c380d;
+}
+.medal strong {
+  font-size: 21px;
+}
+#prize b {
+  position: absolute;
+  top: -22px;
+  width: 8px;
+  height: 18px;
+  animation: ribbons 1.9s ease-in both;
+}
+#prize b:nth-child(3n) {
+  height: 29px;
+  width: 6px;
+  border-radius: 5px;
+}
+@keyframes ribbons {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translate(var(--dx), 110vh) rotate(var(--turn)) rotateY(670deg);
+  }
+}
+@keyframes shine {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes prizePop {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.72);
+  }
+  12% {
+    transform: scale(1.13) rotate(-3deg);
+  }
+  20%,
+  86% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  .medal {
+    top: 32%;
+    scale: 0.78;
+  }
+}
+@media (max-height: 540px) {
+  .medal {
+    top: 23%;
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #prize b,
+  .medal:after {
+    display: none;
+  }
+  @keyframes prizePop {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    10%,
+    90% {
+      opacity: 1;
+    }
+  }
+}
+.social {
+  color: #126758;
+  font-size: 13px;
+  padding-top: 8px;
+  clear: both;
+}
+.social b {
+  color: #b53926;
+  margin-right: 9px;
+}
+.underground #prize,
+.underground #dispatch,
+.underground #combo,
+.underground #mapbox,
+.underground #pointer,
+.underground nav,
+.underground #stick,
+.underground #tips {
+  display: none;
+}
+.underground #prompt {
+  bottom: 4%;
+}
+@media (min-width: 850px) and (min-height: 560px) and (max-height: 760px) {
+  #modal .pressPage h1 {
+    font-size: 27px;
+    padding: 0 0 4px;
+  }
+  #modal .pressPage {
+    padding-top: 10px;
+  }
+  .pressPage .lead h2 {
+    margin: 5px 0;
+  }
+  #modal .pressPage footer {
+    padding: 6px 0 10px;
+  }
+  .pressPage article {
+    padding: 9px 0;
+  }
+  .pressPage .lead img {
+    max-height: 36vh;
+    object-fit: contain;
+    background: #f9ebc4;
+  }
+}

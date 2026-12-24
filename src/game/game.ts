@@ -10,6 +10,9 @@ import { sound } from '../audio/effects'
 import { SafariPark } from '../art/safariPark'
 import { Gazette } from './news'
 import { garden, nearReport, parkPond, pads, atMainGate, free, zooScenery, landmarks } from './safari'
+import { CityView } from '../art/cityView'
+import { CityRun } from './cityRun'
+import { cityStart, cityScenery } from './city'
 import { slope } from './layout'
 
 export class Game {
@@ -25,6 +28,15 @@ export class Game {
     sim: Physics
     npcs: ReturnType<typeof crowd>
   }
+  private urbanWorld?: { scene: T.Scene; park: CityView; sim: Physics; npcs: ReturnType<typeof crowd> }
+  city?: CityRun
+  get cityView() {
+    return this.urbanWorld?.park
+  }
+  get indoor() {
+    return !this.outside && !this.city
+  }
+  celebrations: { label: string; type: string }[] = []
   private exhibit = { scene: this.scene, sim: this.sim, npcs: this.npcs }
   news = new Gazette()
   outside = false
@@ -40,7 +52,17 @@ export class Game {
   get outdoor() {
     return this.gardenWorld?.park
   }
-  useWorld(outside: boolean) {
+  useWorld(outside: boolean, city = false) {
+    if (city && !this.urbanWorld) {
+      const scene = new T.Scene()
+      this.urbanWorld = {
+        scene,
+        park: new CityView(scene),
+        sim: new Physics(scene, false, true),
+        npcs: crowd(scene, false, true),
+      }
+    }
+    this.city = city ? new CityRun(this) : undefined
     if (outside && !this.gardenWorld) {
       const scene = new T.Scene()
       this.gardenWorld = {
@@ -50,12 +72,12 @@ export class Game {
         npcs: crowd(scene, true),
       }
     }
-    const world = outside ? this.gardenWorld! : this.exhibit
+    const world = city ? this.urbanWorld! : outside ? this.gardenWorld! : this.exhibit
     this.scene = world.scene
     this.sim = world.sim
     this.npcs = world.npcs
     this.outside = outside
-    this.camera.far = outside ? 196 : 95
+    this.camera.far = city ? 245 : outside ? 196 : 95
     this.camera.updateProjectionMatrix()
     this.scene.add(this.panda.root, this.shadow, ...this.bits.map((b) => b.m))
     this.zone = -1
@@ -78,6 +100,21 @@ export class Game {
     this.news.arrive(route)
     this.heat = 12
     this.ding('chirp')
+  }
+  enterCity() {
+    this.drop(false)
+    this.useWorld(false, true)
+    this.sim.items.forEach((it) => this.sim.reset(it))
+    this.open = this.key = false
+    this.reset(false)
+    this.started = true
+    this.toastTime = 0
+    this.news.shanghai()
+    this.ding('chirp')
+  }
+  resumeCity() {
+    this.reset(true)
+    this.enterCity()
   }
   resumeGarden() {
     if (!this.unlocked) return
@@ -188,7 +225,7 @@ export class Game {
     if (this.data.awards.includes(k)) return
     this.data.awards.push(k)
     save(this.data)
-    this.notify('成就解锁 · ' + awards[k])
+    this.celebrations.push({ label: awards[k], type: '成就解锁' })
     this.burst(this.pos, 14)
   }
   add(n: number, h: number) {
@@ -196,6 +233,8 @@ export class Game {
     this.chain = 2.32
     this.points = n * this.combo
     this.score += this.points
+    if (Math.floor(this.score / 2000) > Math.floor((this.score - this.points) / 2000))
+      this.celebrations.push({ label: this.score + ' 捣蛋分', type: '积分里程碑' })
     this.heat = clamp(this.heat + h, 0, 100)
     if (this.combo >= 5) this.award('combo')
     if (this.score > this.data.best) {
@@ -224,7 +263,8 @@ export class Game {
     this.drop(false)
     this.input.reset()
     if (full) {
-      if (this.outside) this.useWorld(false)
+      if (!this.indoor) this.useWorld(false)
+      this.celebrations = []
       this.news = new Gazette()
       this.score = this.apples = this.catchCount = 0
       this.started = false
@@ -239,15 +279,15 @@ export class Game {
       b.m.visible = false
     }
     this.npcs.forEach((n) => n.reset())
-    const start = this.outside ? garden.spawn : cfg.spawn[1]
+    const start = this.city ? cityStart : this.outside ? garden.spawn : cfg.spawn[1]
     this.pos.set(0, 0.44, start)
     this.sim.player.setTranslation(this.pos, true)
     this.sim.player.setLinvel({ x: 0, y: 0, z: 0 }, true)
     this.aim.set(0, 0.82, this.pos.z)
     this.input.yaw = 0
-    this.input.pitch = this.outside ? 0.32 : 0.29
-    this.input.distance = this.outside ? 5.55 : 4.86
-    this.facing = this.outside ? Math.PI : 0.45
+    this.input.pitch = this.city ? 0.21 : this.outside ? 0.32 : 0.29
+    this.input.distance = !this.indoor ? 5.55 : 4.86
+    this.facing = !this.indoor ? Math.PI : 0.45
     this.end = this.menu = this.toast = this.context = ''
     this.heat =
       this.charge =
@@ -264,7 +304,8 @@ export class Game {
     this.climbing = this.dead = this.wet = false
     this.grace = 2
     this.energy = 100
-    if (!full)
+    if (!full && this.city) this.notify('回到步行街，热搜和积分保留')
+    else if (!full)
       this.notify(this.outside ? '被送回迎宾大道，头条和积分保留' : '回到小熊猫馆，进度已保留', 3)
   }
   nearest(apple = false) {
@@ -285,9 +326,9 @@ export class Game {
       i = this.input
     this.zone = this.outside ? nearReport(p.x, p.z) : -1
     const gate = this.outside && atMainGate(p.x, p.z)
-    const nearKey = !this.outside && !this.key && this.park.key.position.distanceTo(p) < 2.04,
-      nearDoor = !this.outside && !this.open && Math.abs(p.x) < 2.55 && p.z < -9.63
-    const nearTree = !this.outside && Math.hypot(p.x - cfg.tree[0], p.z - cfg.tree[1]) < 2.02
+    const nearKey = this.indoor && !this.key && this.park.key.position.distanceTo(p) < 2.04,
+      nearDoor = this.indoor && !this.open && Math.abs(p.x) < 2.55 && p.z < -9.63
+    const nearTree = this.indoor && Math.hypot(p.x - cfg.tree[0], p.z - cfg.tree[1]) < 2.02
     const apple = this.held?.kind === 'apple' ? this.held : this.nearest(true)
     const obj = this.nearest()
     this.context = this.climbing
@@ -321,6 +362,8 @@ export class Game {
         this.context = l.button + ' · ' + l.action
       }
     }
+    this.city?.interact()
+    if (this.city?.ride) return
     if (!this.climbing && i.press('KeyC')) {
       if (this.held) {
         this.drop()
@@ -388,11 +431,16 @@ export class Game {
       this.ding('bonk')
     } else
       this.notify(
-        this.outside ? '在竹林敲铃、吃苹果或在正门开闸' : '靠近苹果、金钥匙、攀爬树或正门',
+        this.city
+          ? '靠近地铁口乘车，或吃苹果恢复体力'
+          : this.outside
+            ? '在竹林敲铃、吃苹果或在正门开闸'
+            : '靠近苹果、金钥匙、攀爬树或正门',
         1.6,
       )
   }
   attack() {
+    this.city?.whisk()
     this.spin = 0.34
     this.shake = 0.12
     this.show = 0
@@ -420,7 +468,7 @@ export class Game {
     this.notify(photos ? photos + ' 名游客正在拍照！' : '嗷！我可是猛兽', 1.45)
     if (photos >= 3) {
       this.award('photo')
-      if (this.zone !== 0)
+      if (this.zone !== 0 && !this.city)
         this.news.post(
           'fan',
           '人气',
@@ -429,6 +477,7 @@ export class Game {
         )
     }
     if (this.zone === 0) this.report(0)
+    this.city?.pose()
   }
   motion(dt: number) {
     const p = this.pos,
@@ -518,7 +567,7 @@ export class Game {
     if (this.roll > 0) {
       if (move) this.rollDir = angle(this.rollDir, Math.atan2(k.x, k.z), 0.043)
       this.rollSpeed = clamp(
-        this.rollSpeed + (!this.outside && slope(p.x, p.z) > 0 ? Math.cos(this.rollDir) * 6 : -1) * dt,
+        this.rollSpeed + (this.indoor && slope(p.x, p.z) > 0 ? Math.cos(this.rollDir) * 6 : -1) * dt,
         6,
         15,
       )
@@ -585,7 +634,7 @@ export class Game {
         this.news.post(
           'combo',
           '现场',
-          '园区上演毛球保龄球，连击突破五次',
+          (this.city ? '街头' : '园区') + '上演毛球保龄球，连击突破五次',
           '目击者说，一道橘色闪电过去，路锥和木箱就换了位置。',
         )
       this.ding('bonk')
@@ -619,8 +668,11 @@ export class Game {
     ] as const)
       this[k] = Math.max(0, this[k] - dt)
     this.heat = Math.max(0, this.heat - dt * (this.dead ? 10 : 1.45))
+    if (this.city?.tick(dt)) return
     this.interact()
+    if (this.city?.ride) return
     this.motion(dt)
+    if (this.end) return
     this.sim.world.step()
     i.taps.clear()
     this.pos.copy(this.sim.player.translation())
@@ -629,6 +681,7 @@ export class Game {
       this.reset(false)
       return
     }
+    this.city?.traffic()
     this.collisions()
     let caught = false
     for (const n of this.npcs) {
@@ -654,7 +707,7 @@ export class Game {
       this.reset(false)
       return
     }
-    if ((this.outside ? parkPond(p.x, p.z) : wet(p.x, p.z)) && p.y < 0.8) {
+    if ((this.outside ? parkPond(p.x, p.z) : this.indoor && wet(p.x, p.z)) && p.y < 0.8) {
       if (this.outside && this.roll) this.report(1)
       if (!this.wet) {
         this.burst(p)
@@ -663,18 +716,12 @@ export class Game {
       this.wet = true
     } else this.wet = false
     if (this.outside && free(p.x, p.z, this.open)) {
-      this.end = '冲出正门'
       this.add(1000, 0)
       this.award('free')
-      this.ding('chirp')
-      this.news.finish(this.score, this.catchCount)
-      this.input.reset()
-      this.facing = Math.PI
-      this.show = this.spin = this.roll = 0
-      this.dead = false
+      this.enterCity()
       return
     }
-    const route = this.outside ? '' : exitAt(p.x, p.z, this.open)
+    const route = !this.indoor ? '' : exitAt(p.x, p.z, this.open)
     if (route) {
       this.add(500, 0)
       this.award('escape')
@@ -697,7 +744,7 @@ export class Game {
       p = this.pos,
       i = this.input
     if (this.outside) this.outdoor!.update(t, this.open, p, this.responses, this.news.featured)
-    else this.park.update(t, this.open)
+    else if (this.indoor) this.park.update(t, this.open)
     this.sim.sync()
     const v = this.sim.player.linvel()
     this.mode = this.dead
@@ -734,11 +781,11 @@ export class Game {
     }
     this.shadow.position.set(
       p.x,
-      this.outside ? (this.wet ? 0.073 : 0.04) : Math.max(0.035, slope(p.x, p.z) + 0.04),
+      !this.indoor ? (this.wet ? 0.073 : 0.04) : Math.max(0.035, slope(p.x, p.z) + 0.04),
       p.z,
     )
     this.shadow.rotation.x =
-      -Math.PI / 2 + (!this.outside && slope(p.x, p.z) > 0 && p.z > -9.4 ? 0.367 : 0)
+      -Math.PI / 2 + (this.indoor && slope(p.x, p.z) > 0 && p.z > -9.4 ? 0.367 : 0)
     this.aim.lerp(new T.Vector3(p.x, p.y + 0.39 + this.charge * 0.16, p.z), 1 - Math.exp(-dt * 15))
     const dir = new T.Vector3(
       Math.sin(i.yaw) * Math.cos(i.pitch),
@@ -751,9 +798,9 @@ export class Game {
       const x = p.x + dir.x * u,
         z = p.z + dir.z * u,
         y = this.aim.y + dir.y * u
-      if (this.outside) {
+      if (!this.indoor) {
         if (
-          zooScenery.some(
+          (this.city ? cityScenery : zooScenery).some(
             (b) =>
               y < b.h + 0.32 && Math.abs(x - b.x) < b.w / 2 + 0.25 && Math.abs(z - b.z) < b.d / 2 + 0.25,
           )
@@ -781,9 +828,11 @@ export class Game {
       dist < this.zoom || !this.zoom ? dist : T.MathUtils.lerp(this.zoom, dist, 1 - Math.exp(-dt * 5))
     const cam = this.camera
     cam.position.copy(this.aim).addScaledVector(dir, this.zoom)
-    const edge = this.outside
-      ? Math.max(Math.abs(cam.position.x) - 41.25, cam.position.z - 44.5)
-      : Math.max(Math.abs(cam.position.x) - 12.55, Math.abs(cam.position.z) - 11.75)
+    const edge = this.city
+      ? 0
+      : this.outside
+        ? Math.max(Math.abs(cam.position.x) - 41.25, cam.position.z - 44.5)
+        : Math.max(Math.abs(cam.position.x) - 12.55, Math.abs(cam.position.z) - 11.75)
     if (edge > 0) cam.position.y = Math.max(cam.position.y, 2.15 + Math.min(1.82, edge * 0.87))
     cam.position.x += this.shake * Math.sin(t * 125)
     // Visitors standing in front of the follow camera can obscure the whole player.
@@ -805,5 +854,6 @@ export class Game {
       this.aim.y + (cam.aspect < 1 ? 0.22 : 0.53) * Math.min(1, this.zoom / 4.5),
       this.aim.z,
     )
+    if (this.city) this.cityView!.update(this, this.city)
   }
 }

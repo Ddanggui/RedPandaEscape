@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { walls, garden } from './safari'
+import { cityWalls } from './city'
 import { blocks } from './layout'
 import { cfg, random } from './rules'
 import { group, box, ball, bake, rod, tube, blob } from '../art/shapes'
@@ -24,10 +25,11 @@ export class Physics {
   constructor(
     public scene: T.Scene,
     public outdoor = false,
+    public city = false,
   ) {
     const w = this.world
     w.timestep = cfg.dt
-    for (const { x, y, z, w: width, h, d, tilt } of outdoor ? walls : blocks)
+    for (const { x, y, z, w: width, h, d, tilt } of city ? cityWalls : outdoor ? walls : blocks)
       w.createCollider(
         R.ColliderDesc.cuboid(width / 2, h / 2, d / 2)
           .setTranslation(x, y, z)
@@ -49,6 +51,17 @@ export class Physics {
       this.player,
     )
     const add = (k: Kind, x: number, z: number, y = 0) => this.add(k, x, z, y)
+    if (city) {
+      this.gate.setEnabled(false)
+      for (const z of [37, 16, 1, -14, -37]) {
+        add('apple', -4, z)
+        add('ball', 4, z)
+        add('can', 12, z)
+        add('crate', -12, z)
+      }
+      for (const z of [5, -21]) for (let i = -3; i <= 3; i++) add('cone', i * 0.94, z)
+      return
+    }
     if (outdoor) {
       for (const [x, z] of [
         [-5, 24],
@@ -198,8 +211,8 @@ export class Physics {
       const a = it.body.translation()
       if (
         a.y < -3 ||
-        Math.abs(a.x) > (this.outdoor ? 42 : 17.6) ||
-        Math.abs(a.z) > (this.outdoor ? 46 : 16.3)
+        Math.abs(a.x) > (this.city ? 37 : this.outdoor ? 42 : 17.6) ||
+        Math.abs(a.z) > (this.city ? 47 : this.outdoor ? 46 : 16.3)
       ) {
         this.reset(it)
         continue

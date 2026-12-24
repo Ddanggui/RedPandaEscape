@@ -40,6 +40,12 @@ export const awards = {
   reporter: '头条常客',
   all: '全园特派员',
   free: '冲出上海野生动物园',
+  metro: '地铁小乘客',
+  dumpling: '小笼包起飞',
+  cityStar: '魔都红熊',
+  cover: '外滩封面王',
+  bounce: '弹力车顶',
+  snack: '空中开饭',
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
@@ -54,6 +60,12 @@ export const hints: Record<Award, string> = {
   reporter: '制造两条动物头条',
   all: '在同一轮集齐三条动物头条',
   free: '穿过野生动物园正门',
+  metro: '乘坐一次地铁',
+  dumpling: '扫尾掀飞一笼小笼包',
+  cityStar: '集齐三条上海热搜',
+  cover: '拍下外滩头版照',
+  bounce: '在车顶弹起一次',
+  snack: '掀飞小笼包后立刻在摊位前跳起',
   fake: '装死骗过饲养员',
   combo: '连续捣蛋五次',
 }
