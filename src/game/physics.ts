@@ -1,5 +1,6 @@
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
+import { walls, garden } from './safari'
 import { blocks } from './layout'
 import { cfg, random } from './rules'
 import { group, box, ball, bake, rod, tube, blob } from '../art/shapes'
@@ -20,16 +21,23 @@ export class Physics {
   gate: R.Collider
   player: R.RigidBody
   items: Item[] = []
-  constructor(public scene: T.Scene) {
+  constructor(
+    public scene: T.Scene,
+    public outdoor = false,
+  ) {
     const w = this.world
     w.timestep = cfg.dt
-    for (const { x, y, z, w: width, h, d, tilt } of blocks)
+    for (const { x, y, z, w: width, h, d, tilt } of outdoor ? walls : blocks)
       w.createCollider(
         R.ColliderDesc.cuboid(width / 2, h / 2, d / 2)
           .setTranslation(x, y, z)
           .setRotation(new T.Quaternion().setFromAxisAngle(up, tilt || 0)),
       )
-    this.gate = w.createCollider(R.ColliderDesc.cuboid(2.52, 1.15, 0.14).setTranslation(0, 1.15, -12))
+    this.gate = w.createCollider(
+      outdoor
+        ? R.ColliderDesc.cuboid(3.65, 3, 0.21).setTranslation(0, 3, garden.gate)
+        : R.ColliderDesc.cuboid(2.52, 1.15, 0.14).setTranslation(0, 1.15, -12),
+    )
     this.player = w.createRigidBody(
       R.RigidBodyDesc.dynamic()
         .setTranslation(cfg.spawn[0], 0.45, cfg.spawn[1])
@@ -41,6 +49,33 @@ export class Physics {
       this.player,
     )
     const add = (k: Kind, x: number, z: number, y = 0) => this.add(k, x, z, y)
+    if (outdoor) {
+      for (const [x, z] of [
+        [-5, 24],
+        [6, 18],
+        [-19, 10],
+        [18, 4],
+        [-8, -16],
+        [15, -20],
+        [4, -35],
+        [-25, -26],
+        [26, 24],
+      ]) {
+        add('crate', x, z)
+        add('crate', x + 0.82, z)
+        add('crate', x + 0.4, z, 0.79)
+        add('apple', x - 1.25, z + 1.6)
+        add('ball', x + 0.45, z + 1.6)
+      }
+      for (const z of [24, 1, -25])
+        for (let j = -3; j <= 3; j++) add('cone', j * 0.95, z + 0.45 * (j % 2))
+      for (const z of [31, 9, -9, -32])
+        for (const side of [-1, 1]) {
+          add('can', side * 4.4, z)
+          add('apple', side * 2.9, z - 0.7)
+        }
+      return
+    }
     for (const [x, z] of [
       [-2, 5.6],
       [1.05, 4.68],
@@ -161,7 +196,11 @@ export class Physics {
       it.shade.visible = !it.held && !it.eaten
       if (it.held || it.eaten) continue
       const a = it.body.translation()
-      if (a.y < -3 || Math.abs(a.x) > 17.6 || Math.abs(a.z) > 16.3) {
+      if (
+        a.y < -3 ||
+        Math.abs(a.x) > (this.outdoor ? 42 : 17.6) ||
+        Math.abs(a.z) > (this.outdoor ? 46 : 16.3)
+      ) {
         this.reset(it)
         continue
       }

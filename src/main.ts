@@ -1,6 +1,7 @@
 import licenses from '../THIRD-PARTY.txt?raw'
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
+import { Reporter } from './art/reporter'
 import { Game } from './game/game'
 import { cfg } from './game/rules'
 import { Hud, mount } from './ui/hud'
@@ -12,6 +13,7 @@ async function boot() {
   document.body.appendChild(document.createComment(licenses))
   await R.init()
   mount()
+  const reporter = new Reporter()
   const game = new Game(canvas),
     hud = new Hud(game)
   const resize = () => {
@@ -38,8 +40,14 @@ async function boot() {
       game.step()
       acc -= cfg.dt
     }
-    if (!game.menu && !game.end) {
+    if (!game.menu && (!game.end || game.news.pending.length > 0)) {
       game.draw(dt)
+      const queue = game.news.pending
+      for (let i = queue.length - 1; i >= 0; i--) {
+        if (queue[i].delay > 0) continue
+        const [{ story }] = queue.splice(i, 1)
+        reporter.shoot(game, renderer, story)
+      }
       renderer.render(game.scene, game.camera)
     }
     hud.tick()

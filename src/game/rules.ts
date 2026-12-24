@@ -37,6 +37,9 @@ export const awards = {
   escape: '越狱高手',
   fake: '演技派',
   combo: '连环事故',
+  reporter: '头条常客',
+  all: '全园特派员',
+  free: '冲出上海野生动物园',
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
@@ -47,7 +50,10 @@ export const hints: Record<Award, string> = {
   tree: '爬上大树',
   water: '跳进浅水池',
   key: '拿到金钥匙',
-  escape: '从园区逃出',
+  escape: '溜出小熊猫馆',
+  reporter: '制造两条动物头条',
+  all: '在同一轮集齐三条动物头条',
+  free: '穿过野生动物园正门',
   fake: '装死骗过饲养员',
   combo: '连续捣蛋五次',
 }

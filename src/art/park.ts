@@ -69,7 +69,7 @@ function floor(p: Parent) {
   f.rotation.x = -Math.PI / 2
   f.receiveShadow = true
 }
-function tree(p: Parent, x: number, z: number, h: number, large = false) {
+export function tree(p: Parent, x: number, z: number, h: number, large = false) {
   const g = group(p, x, 0, z),
     b = h * 0.6
   tube(g, bark, 0, b * 0.5, 0, h * 0.046, h * 0.088, b, 9)
@@ -115,7 +115,7 @@ function fence(p: Parent, x: number, z: number, x2: number, z2: number, h = 2) {
     if (post) box(m, honey, (i * l) / (n * 4), k, 0, 0.28, 0.104, 0.35)
   }
 }
-function roof(p: Parent, x: number, y: number, z: number, w: number, d: number) {
+export function roof(p: Parent, x: number, y: number, z: number, w: number, d: number) {
   for (const s of [-1, 1]) {
     const g = group(p, x, y, z)
     g.rotation.x = s * 0.32
@@ -139,9 +139,9 @@ function entrance(p: Parent, d: Parent) {
   box(p, '#a93e24', 0, 3.89, -12, 8.1, 0.5, 0.63)
   roof(p, 0, 4.8, -12, 8.85, 2.84)
   box(p, honey, 0, 3.86, -11.65, 5.3, 1.33, 0.19)
-  sign(d, '上海野生动物园', 0, 3.86, -11.546, 5.12, 1.21)
+  sign(d, '小 熊 猫 馆', 0, 3.86, -11.546, 5.12, 1.21)
 }
-function flags(p: Parent, ax: number, az: number, bx: number, bz: number, y: number) {
+export function flags(p: Parent, ax: number, az: number, bx: number, bz: number, y: number) {
   const n = 14,
     colors = ['#ff6137', '#ffcc32', '#fff4c0', '#14aca3']
   const pt = (t: number) => [ax + t * (bx - ax), y - Math.sin(t * Math.PI) * 0.88, az + t * (bz - az)]
@@ -154,7 +154,7 @@ function flags(p: Parent, ax: number, az: number, bx: number, bz: number, y: num
     tube(m, colors[i % 4], 0, -0.25, 0, 0.244, 0.02, 0.51, 4).scale.z = 0.27
   }
 }
-function skyline(s: Parent) {
+export function skyline(s: Parent) {
   const b = group(s),
     city = group(b, 0, 0, -34)
   for (let i = -19; i < 20; i++) {
