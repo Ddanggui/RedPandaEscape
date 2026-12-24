@@ -1,0 +1,586 @@
+import * as T from 'three'
+import { cfg, clamp, angle, stars, wet, exitAt, read, save, awards, type Award } from './rules'
+import { Panda } from '../art/panda'
+import { Park } from '../art/park'
+import { blob, box } from '../art/shapes'
+import { crowd } from './people'
+import { Physics, type Item } from './physics'
+import { Input } from './input'
+import { sound } from '../audio/effects'
+import { slope } from './layout'
+
+export class Game {
+  scene = new T.Scene()
+  camera = new T.PerspectiveCamera(53, 1, 0.045, 95)
+  park = new Park(this.scene)
+  panda = new Panda()
+  sim = new Physics(this.scene)
+  npcs = crowd(this.scene)
+  shadow = blob(this.scene, 0, 0, 0.86, 1.04)
+  data = read()
+  input: Input
+  pos = new T.Vector3(0, 0.43, cfg.spawn[1])
+  facing = 0.45
+  aim = new T.Vector3()
+  time = 0
+  heat = 0
+  score = 0
+  energy = 100
+  started = false
+  key = false
+  open = false
+  held?: Item
+  wet = false
+  dead = false
+  climbing = false
+  roll = 0
+  rollPhase = 0
+  rollHits = 0
+  rollSpeed = 0
+  rollDir = 0
+  charge = 0
+  spin = 0
+  show = 0
+  showCd = 0
+  grace = 0
+  combo = 0
+  chain = 0
+  apples = 0
+  capture = 0
+  catchCount = 0
+  shake = 0
+  jumpBuffer = 0
+  coyote = 0
+  toast = ''
+  toastTime = 0
+  context = ''
+  end = ''
+  mode = ''
+  menu = ''
+  zoom = 0
+  points = 0
+  bits = Array.from({ length: 46 }, (_, i) => ({
+    m: box(
+      this.scene,
+      ['#fff3b0', '#ff8b23', '#f2382e', '#fff9db'][i % 4],
+      0,
+      -5,
+      0,
+      0.084,
+      0.11,
+      0.066,
+    ),
+    v: new T.Vector3(),
+    life: 0,
+  }))
+  constructor(canvas: HTMLCanvasElement) {
+    this.scene.add(this.panda.root)
+    this.input = new Input(canvas, () => {
+      if (!this.end) this.panel(this.menu ? '' : 'pause')
+    })
+    this.aim.set(0, 0.82, cfg.spawn[1])
+  }
+  get level() {
+    return stars(this.heat)
+  }
+  get keeper() {
+    return this.npcs[0]
+  }
+  panel(n: string) {
+    this.input.reset()
+    this.menu = n
+  }
+  notify(msg: string, seconds = 2) {
+    this.toast = msg
+    this.toastTime = seconds
+  }
+  ding(k: 'chirp' | 'bonk' | 'jump') {
+    sound(k, this.data.sound)
+  }
+  burst(p: T.Vector3, count = 9) {
+    for (const b of this.bits)
+      if (b.life <= 0) {
+        b.m.position.copy(p)
+        b.m.visible = true
+        b.life = 0.35 + Math.random() * 0.44
+        b.v.set(Math.random() * 6 - 3, 2 + Math.random() * 3, Math.random() * 6 - 3)
+        if (!--count) break
+      }
+  }
+  award(k: Award) {
+    if (this.data.awards.includes(k)) return
+    this.data.awards.push(k)
+    save(this.data)
+    this.notify('成就解锁 · ' + awards[k])
+    this.burst(this.pos, 14)
+  }
+  add(n: number, h: number) {
+    this.combo = this.chain > 0 ? Math.min(9, this.combo + 1) : 1
+    this.chain = 2.32
+    this.points = n * this.combo
+    this.score += this.points
+    this.heat = clamp(this.heat + h, 0, 100)
+    if (this.combo >= 5) this.award('combo')
+    if (this.score > this.data.best) {
+      this.data.best = this.score
+      save(this.data)
+    }
+  }
+  drop(force = true) {
+    const item = this.held
+    if (!item) return
+    item.held = false
+    item.body.setEnabled(true)
+    this.held = undefined
+    item.body.setTranslation(item.obj.position, true)
+    item.body.setLinvel(
+      {
+        x: Math.sin(this.facing) * (force ? 6 : 1),
+        y: force ? 3 : 0.1,
+        z: Math.cos(this.facing) * (force ? 6 : 1),
+      },
+      true,
+    )
+    item.cool = 1
+  }
+  reset(full: boolean) {
+    this.drop(false)
+    this.input.reset()
+    if (full) {
+      this.score = this.apples = this.catchCount = 0
+      this.started = false
+      this.key = this.open = false
+      this.park.key.visible = true
+      this.sim.gate.setEnabled(true)
+      this.sim.items.forEach((it) => this.sim.reset(it))
+      this.park.gate.rotation.y = 0
+    }
+    for (const b of this.bits) {
+      b.life = 0
+      b.m.visible = false
+    }
+    this.npcs.forEach((n) => n.reset())
+    this.pos.set(0, 0.44, cfg.spawn[1])
+    this.sim.player.setTranslation(this.pos, true)
+    this.sim.player.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    this.aim.set(0, 0.82, cfg.spawn[1])
+    this.input.yaw = 0
+    this.input.pitch = 0.29
+    this.input.distance = 4.86
+    this.facing = 0.45
+    this.end = this.menu = this.toast = this.context = ''
+    this.heat =
+      this.charge =
+      this.chain =
+      this.combo =
+      this.show =
+      this.roll =
+      this.spin =
+      this.capture =
+      this.showCd =
+      this.coyote =
+      this.jumpBuffer =
+        0
+    this.climbing = this.dead = this.wet = false
+    this.grace = 2
+    this.energy = 100
+    if (!full) this.notify('被送回小熊猫馆啦！积分和钥匙已保留', 3)
+  }
+  nearest(apple = false) {
+    let best: Item | undefined,
+      d = 1.86
+    for (const it of this.sim.items) {
+      if (it.eaten || it.held || (apple && it.kind !== 'apple')) continue
+      const n = this.pos.distanceTo(it.obj.position)
+      if (n < d) {
+        d = n
+        best = it
+      }
+    }
+    return best
+  }
+  interact() {
+    const p = this.pos,
+      i = this.input
+    const nearKey = !this.key && this.park.key.position.distanceTo(p) < 2.04,
+      nearDoor = !this.open && Math.abs(p.x) < 2.55 && p.z < -9.63
+    const nearTree = Math.hypot(p.x - cfg.tree[0], p.z - cfg.tree[1]) < 2.02
+    const apple = this.held?.kind === 'apple' ? this.held : this.nearest(true)
+    const obj = this.nearest()
+    this.context = this.climbing
+      ? p.y > 3.46
+        ? '跳跃 · 翻过西侧围栏'
+        : '正在爬树…'
+      : nearKey
+        ? 'E · 拿金钥匙'
+        : nearDoor
+          ? this.key
+            ? 'E · 打开正门'
+            : '需要鲜果铺前的金钥匙'
+          : nearTree
+            ? 'E · 爬树'
+            : apple
+              ? 'E · 吃苹果'
+              : this.held
+                ? '右键 · 扔出去'
+                : obj
+                  ? '右键 · 叼住道具'
+                  : ''
+    if (!this.climbing && i.press('KeyC')) {
+      if (this.held) {
+        this.drop()
+        this.ding('jump')
+      } else if (obj) {
+        this.held = obj
+        obj.held = true
+        obj.body.setEnabled(false)
+        this.ding('bonk')
+      } else this.notify('靠近道具再叼住', 1)
+    }
+    if (!i.press('KeyE') || this.climbing) return
+    if (nearKey) {
+      this.key = true
+      this.park.key.visible = false
+      this.add(100, 16)
+      this.award('key')
+      this.ding('chirp')
+    } else if (nearDoor) {
+      if (this.key) {
+        this.open = true
+        this.sim.gate.setEnabled(false)
+        this.notify('大门打开了，快跑！')
+        this.ding('bonk')
+      } else this.notify('金钥匙在鲜果铺前面')
+    } else if (nearTree) {
+      this.drop(false)
+      this.climbing = true
+      this.roll = this.spin = 0
+      this.dead = false
+      this.facing = -Math.PI / 2
+      this.show = 0
+      this.charge = 0
+      this.ding('jump')
+    } else if (apple) {
+      if (this.held === apple) this.held = undefined
+      apple.held = false
+      apple.eaten = true
+      apple.body.setEnabled(false)
+      this.energy = 100
+      this.add(30, 2)
+      this.notify('苹果 +30 · 体力恢复')
+      if (++this.apples >= 3) this.award('food')
+      this.ding('bonk')
+    } else this.notify('靠近苹果、金钥匙、攀爬树或正门', 1.6)
+  }
+  attack() {
+    this.spin = 0.34
+    this.shake = 0.12
+    this.show = 0
+    this.ding('jump')
+    for (const n of this.npcs)
+      if (this.pos.distanceTo(n.pos) < 2.48) {
+        n.set(n.keeper ? 'stun' : 'run', 1.9)
+        this.add(20, 7)
+        this.burst(n.pos)
+      }
+  }
+  scare() {
+    if (this.showCd > 0) return
+    this.show = 1.6
+    this.showCd = 4.5
+    this.ding('chirp')
+    this.facing = this.input.yaw
+    let photos = 0
+    for (const n of this.npcs)
+      if (n.pos.distanceTo(this.pos) < 6.8) {
+        n.set(n.keeper ? 'stun' : 'photo', n.keeper ? 2.9 : 3.15)
+        if (!n.keeper) photos++
+      }
+    this.add(photos * 20 + 10, 8)
+    this.notify(photos ? photos + ' 名游客正在拍照！' : '嗷！我可是猛兽', 1.45)
+    if (photos >= 3) this.award('photo')
+  }
+  motion(dt: number) {
+    const p = this.pos,
+      b = this.sim.player,
+      i = this.input,
+      k = i.axes(),
+      move = Math.hypot(k.x, k.z) > 0.13
+    const v = b.linvel()
+    if (i.press('Space')) this.jumpBuffer = 0.17
+    if (this.climbing) {
+      const h = Math.min(3.58, p.y + dt * 3.1)
+      b.setTranslation({ x: -9.82, y: h, z: 3.07 }, true)
+      b.setLinvel({ x: 0, y: 0.25, z: 0 }, true)
+      if (h > 3.49) {
+        this.award('tree')
+        if (this.jumpBuffer > 0) {
+          this.climbing = false
+          this.jumpBuffer = 0
+          this.ding('jump')
+          this.roll = 0.88
+          this.rollSpeed = 8.7
+          this.rollDir = -Math.PI / 2
+          this.rollHits = 0
+          b.setLinvel({ x: -9, y: 4, z: 0 }, true)
+        }
+      }
+      return
+    }
+    if (i.press('KeyF')) {
+      this.dead = !this.dead
+      this.roll = this.show = this.charge = 0
+      if (this.dead) {
+        this.drop(false)
+        this.ding('bonk')
+        if (this.keeper.chasing && this.keeper.pos.distanceTo(p) < 6) {
+          this.heat = 0
+          this.keeper.set('stun', 3.2)
+          this.award('fake')
+        }
+      }
+    }
+    if (this.dead) {
+      if (move || this.jumpBuffer > 0) this.dead = false
+      else return
+    }
+    if (i.press('KeyQ') && this.roll <= 0) this.scare()
+    if (i.press('KeyX') && this.spin <= 0 && this.roll <= 0) this.attack()
+    const grounded = this.sim.grounded() && v.y < 2.2
+    if (grounded) this.coyote = 0.105
+    if ((i.held('KeyR') || i.press('KeyR')) && this.roll <= 0 && this.energy >= 12)
+      this.charge = Math.min(1, this.charge + dt * 1.16)
+    if (this.charge > 0 && !i.held('KeyR')) {
+      this.roll = 0.65 + this.charge * 0.47
+      this.rollSpeed = 8.4 + this.charge * 5
+      this.rollHits = 0
+      this.rollDir = move ? Math.atan2(k.x, k.z) : i.yaw + Math.PI
+      this.energy -= 12
+      this.charge = this.show = 0
+      this.drop(false)
+      this.ding('jump')
+    }
+    const sprint =
+      (i.held('ShiftLeft') || i.held('ShiftRight') || Math.hypot(i.stickX, i.stickY) > 0.96) &&
+      move &&
+      this.energy > 1 &&
+      !this.charge &&
+      !this.roll
+    let speed = this.charge > 0 ? 1.8 : sprint ? cfg.sprint : cfg.walk
+    if (this.wet) speed *= 0.57
+    if (move && this.show < 1.36) this.show = 0
+    if (this.show > 0) speed = 0
+    if (move && this.show <= 0) this.facing = angle(this.facing, Math.atan2(k.x, k.z), 0.235)
+    this.energy = clamp(
+      this.energy + dt * (sprint ? -18 : this.roll > 0 || this.charge ? 0 : 10),
+      0,
+      100,
+    )
+    let vx = k.x * speed,
+      vz = k.z * speed,
+      vy = v.y
+    if (this.roll > 0) {
+      if (move) this.rollDir = angle(this.rollDir, Math.atan2(k.x, k.z), 0.043)
+      this.rollSpeed = clamp(
+        this.rollSpeed + (slope(p.x, p.z) > 0 ? Math.cos(this.rollDir) * 6 : -1) * dt,
+        6,
+        15,
+      )
+      this.facing = this.rollDir
+      vx = Math.sin(this.rollDir) * this.rollSpeed
+      vz = Math.cos(this.rollDir) * this.rollSpeed
+      this.rollPhase += this.rollSpeed * dt * 2.3
+    }
+    if (this.jumpBuffer > 0 && this.coyote > 0) {
+      vy = cfg.jump
+      this.coyote = this.jumpBuffer = 0
+      this.show = 0
+      this.ding('jump')
+    }
+    const gain = this.roll > 0 ? 0.48 : grounded ? 0.34 : 0.078
+    b.setLinvel({ x: v.x + (vx - v.x) * gain, y: vy, z: v.z + (vz - v.z) * gain }, true)
+  }
+  collisions() {
+    for (const it of this.sim.items) {
+      if (it.held || it.eaten) continue
+      it.cool -= cfg.dt
+      if (it.cool > 0) continue
+      const q = it.body.translation(),
+        x = q.x - this.pos.x,
+        z = q.z - this.pos.z,
+        d = Math.hypot(x, z),
+        v = it.body.linvel()
+      const direct =
+        d < (this.spin > 0 ? 2.18 : this.roll > 0 ? 1.28 : 0.86) && Math.abs(q.y - this.pos.y) < 1.3
+      if (direct && (this.spin > 0 || this.roll > 0 || Math.hypot(v.x, v.z) > 1.35)) {
+        const force = this.spin > 0 ? 8 : this.roll > 0 ? 10 : 3
+        it.body.setLinvel(
+          { x: (x / (d || 1)) * force, y: force * 0.58, z: (z / (d || 1)) * force },
+          true,
+        )
+        it.body.setAngvel({ x: force, y: 3, z: -4 }, true)
+        this.shake = 0.076
+        if (this.roll > 0 && ++this.rollHits >= 3) this.award('roll')
+      } else if (Math.hypot(v.x, v.z) < 3.45 || this.time < 0.6) continue
+      it.cool = 1.65
+      this.award('first')
+      this.add(10, 4)
+      this.ding('bonk')
+      this.burst(it.obj.position, 5)
+    }
+  }
+  step() {
+    const dt = cfg.dt,
+      i = this.input
+    if (this.menu || this.end) return
+    this.time += dt
+    if (i.taps.size || i.keys.size || i.stickX || i.stickY) this.started = true
+    for (const k of [
+      'show',
+      'showCd',
+      'roll',
+      'spin',
+      'grace',
+      'chain',
+      'shake',
+      'toastTime',
+      'jumpBuffer',
+      'coyote',
+    ] as const)
+      this[k] = Math.max(0, this[k] - dt)
+    this.heat = Math.max(0, this.heat - dt * (this.dead ? 10 : 1.45))
+    this.interact()
+    this.motion(dt)
+    this.sim.world.step()
+    i.taps.clear()
+    this.pos.copy(this.sim.player.translation())
+    const p = this.pos
+    if (p.y < -2) {
+      this.reset(false)
+      return
+    }
+    this.collisions()
+    let caught = false
+    for (const n of this.npcs) {
+      if (this.roll && p.y < 1.3 && n.wait === 0 && n.pos.distanceTo(p) < 1.49) {
+        n.set(n.keeper ? 'stun' : 'run', 1.5)
+        this.add(15, 4)
+        this.burst(n.pos)
+        this.ding('bonk')
+      }
+      if (n.tick(p, this.time, dt, this.heat, this.dead, this.started)) caught = true
+    }
+    if (caught && !this.grace) this.capture += dt
+    else this.capture = Math.max(0, this.capture - dt * 3)
+    if (this.capture > 0.86) {
+      this.catchCount++
+      this.reset(false)
+      return
+    }
+    if (wet(p.x, p.z) && p.y < 0.8) {
+      if (!this.wet) {
+        this.burst(p)
+        this.award('water')
+      }
+      this.wet = true
+    } else this.wet = false
+    const route = exitAt(p.x, p.z, this.open)
+    if (route) {
+      this.end = route
+      this.add(500, 0)
+      this.award('escape')
+      if (!this.data.routes.includes(route)) this.data.routes.push(route)
+      save(this.data)
+      this.ding('chirp')
+      this.input.reset()
+    }
+    for (const b of this.bits)
+      if (b.life > 0) {
+        b.v.y -= 12 * dt
+        b.m.position.addScaledVector(b.v, dt)
+        b.m.rotation.x += dt * 10
+        b.life -= dt
+        b.m.visible = b.life > 0
+      }
+  }
+  draw(dt: number) {
+    const t = this.time,
+      p = this.pos,
+      i = this.input
+    this.park.update(t, this.open)
+    this.sim.sync()
+    const v = this.sim.player.linvel()
+    this.mode = this.dead
+      ? 'dead'
+      : this.climbing
+        ? 'climb'
+        : this.roll
+          ? 'roll'
+          : this.show
+            ? 'show'
+            : 'walk'
+    const body = this.panda.root
+    body.position.copy(p)
+    body.position.y -= 0.43 + (this.wet ? 0.145 : 0)
+    body.rotation.y = this.facing
+    body.scale.set(
+      1 + this.charge * 0.11,
+      1 - this.charge * 0.23,
+      this.roll ? 0.72 : 1 + this.charge * 0.11,
+    )
+    this.panda.animate(
+      t,
+      dt,
+      Math.hypot(v.x, v.z),
+      this.mode,
+      this.rollPhase,
+      this.spin ? Math.PI * 2 * (1 - this.spin / 0.34) : 0,
+    )
+    if (this.held) {
+      this.held.obj.position
+        .copy(p)
+        .add(new T.Vector3(Math.sin(this.facing) * 1.19, 0.12, Math.cos(this.facing) * 1.19))
+      this.held.obj.rotation.y = this.facing
+    }
+    this.shadow.position.set(p.x, Math.max(0.035, slope(p.x, p.z) + 0.04), p.z)
+    this.shadow.rotation.x = -Math.PI / 2 + (slope(p.x, p.z) > 0 && p.z > -9.4 ? 0.367 : 0)
+    this.aim.lerp(new T.Vector3(p.x, p.y + 0.39 + this.charge * 0.16, p.z), 1 - Math.exp(-dt * 15))
+    const dir = new T.Vector3(
+      Math.sin(i.yaw) * Math.cos(i.pitch),
+      Math.sin(i.pitch),
+      Math.cos(i.yaw) * Math.cos(i.pitch),
+    )
+    let dist = i.distance + (this.roll ? 0.65 : 0)
+    // Sweep toward the camera, avoiding the kiosk and tree trunks.
+    for (let u = 0.7; u < dist; u += 0.18) {
+      const x = p.x + dir.x * u,
+        z = p.z + dir.z * u,
+        y = this.aim.y + dir.y * u
+      if (
+        (y < 3.2 && Math.abs(x + 6) < 2.14 && Math.abs(z + 3.7) < 1.33) ||
+        [
+          [-10, 2],
+          [-9, -7],
+          [10, 8],
+          [-6.8, 9.8],
+          [11, -3.8],
+        ].some(([a, b]) => Math.hypot(x - a, z - b) < 0.73)
+      ) {
+        dist = Math.max(1.28, u - 0.15)
+        break
+      }
+    }
+    this.zoom =
+      dist < this.zoom || !this.zoom ? dist : T.MathUtils.lerp(this.zoom, dist, 1 - Math.exp(-dt * 5))
+    const cam = this.camera
+    cam.position.copy(this.aim).addScaledVector(dir, this.zoom)
+    const edge = Math.max(Math.abs(cam.position.x) - 12.55, Math.abs(cam.position.z) - 11.75)
+    if (edge > 0) cam.position.y = Math.max(cam.position.y, 2.15 + Math.min(1.82, edge * 0.87))
+    cam.position.x += this.shake * Math.sin(t * 125)
+    cam.lookAt(
+      this.aim.x,
+      this.aim.y + (cam.aspect < 1 ? 0.22 : 0.53) * Math.min(1, this.zoom / 4.5),
+      this.aim.z,
+    )
+  }
+}

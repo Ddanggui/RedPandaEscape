@@ -1,0 +1,202 @@
+import type { Game } from '../game/game'
+import { awards, hints, type Award, save } from '../game/rules'
+import './style.css'
+const icon = (path: string) =>
+  '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+  path +
+  '"/></svg>'
+const cup = icon('M6 4h12v5a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5m-4 1h8')
+const pause = icon('M8 5h1v14H8zM15 5h1v14h-1z')
+const help = icon('M8 8a4 4 0 1 1 6 3.4q-2 1-2 3M12 19h.01')
+const audio = (on: boolean) =>
+  icon('M3 9h4l5-4v14l-5-4H3z ' + (on ? 'M16 8q4 4 0 8M19 5q7 7 0 14' : 'M16 10l5 5m0-5-5 5'))
+const flag = icon('M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0')
+const paw =
+  '<svg viewBox="0 0 36 36" width="24" height="24" fill="currentColor"><ellipse cx="6" cy="16" rx="4" ry="5"/><ellipse cx="14" cy="9" rx="4" ry="6"/><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="31" cy="17" rx="4" ry="5"/><path d="M8 25Q18 7 28 25Q32 34 20 31Q18 30 15 31Q3 34 8 25"/></svg>'
+const panda = `<svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="41" fill="#ffe27b" stroke="#fff3d6" stroke-width="4"/><g stroke="#502f21" stroke-width="3" stroke-linejoin="round"><path fill="#fff2d0" d="M13 42Q-2-4 34 21L55 21Q91-4 74 44"/><path fill="#703733" stroke="none" d="M15 32L13 16L27 24M73 32L75 16L61 24"/><path d="M10 46Q13 20 44 20T78 46L82 52L76 53L79 58Q42 86 9 58L12 53L6 52Z" fill="#f16424"/></g><g fill="#fff3d4"><path d="M10 49Q22 34 31 53Q43 72 57 53Q66 34 78 49L73 51L77 56Q44 81 11 56L15 51"/><ellipse cx="44" cy="55" rx="13" ry="10"/><path d="M19 37Q31 23 32 35L22 39M69 37Q57 23 56 35L66 39"/></g><g fill="#42261f"><ellipse cx="29" cy="46" rx="3.5" ry="5"/><ellipse cx="59" cy="46" rx="3.5" ry="5"/><path d="M39 53Q44 50 49 53Q44 62 39 53"/></g></svg>`
+const controls = [
+  ['Space', '跳跃', 'Space'],
+  ['R', '翻滚', 'KeyR'],
+  ['Q', '举手', 'KeyQ'],
+  ['X', '扫尾', 'KeyX'],
+  ['C', '叼 / 扔', 'KeyC'],
+  ['F', '装死', 'KeyF'],
+  ['E', '互动', 'KeyE'],
+]
+const get = (id: string) => document.getElementById(id)!
+export function mount() {
+  get('hud').innerHTML =
+    `<section id="status"><div id="portrait">${panda}</div><div id="scorebar">${paw}<strong id="score">0</strong><small>捣蛋分</small></div><div id="stamina"><b></b></div></section>
+ <div id="mission">${flag}<div><b id="goal">逃出小熊猫馆</b><span id="task">找钥匙 · 爬树 · 翻栏</span></div></div>
+ <header><button id="audio" title="音效"></button><button id="trophy" title="成就">${cup}</button><button id="help" title="玩法说明">${help}</button><button id="pause" title="暂停">${pause}</button></header>
+ <div id="heat"><span>关注度</span><b></b></div>
+ <div id="toast"></div><div id="combo"></div><div id="charge"></div><div id="prompt"></div>
+ <div id="mapbox"><canvas id="map" width="260" height="260"></canvas><div>小熊猫馆</div></div>
+ <div id="stick"><div id="nub"></div></div>
+ <nav>${controls.map(([k, a, c]) => '<button data-key="' + c + '"><kbd>' + k + '</kbd>' + a + '</button>').join('')}</nav>
+ <aside id="tips"><b>WASD</b> 移动　<b>Shift</b> 冲刺　拖动转向</aside>
+ <div id="bubbles"></div><div id="modal" hidden></div>`
+}
+const guide = `<p>三条路线任选一条，跑到围栏外就赢。每条路线都会记录到成就册。</p>
+ <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
+ <p>电脑用 WASD 移动、Shift 冲刺、空格跳跃，拖动画面转向，滚轮缩放。手机左手摇杆推到底冲刺，右手滑动转向。</p>
+ <p>按住 R 蓄力，松开翻滚。左键或 X 扫尾，右键或 C 叼起、扔出。E 吃苹果恢复体力。Q 举手让游客拍照，也能吓愣饲养员。被追时按 F 装死，移动起身。</p>
+ <p>连续撞击能加倍得分。关注度越高，饲养员追得越快。被捉后保留得分和钥匙。</p>`
+export class Hud {
+  last = '-'
+  audio?: boolean
+  map = (get('map') as HTMLCanvasElement).getContext('2d')!
+  bubbles: HTMLDivElement[] = []
+  constructor(public g: Game) {
+    get('audio').onclick = () => {
+      g.data.sound = !g.data.sound
+      save(g.data)
+      g.ding('jump')
+    }
+    for (const k of ['pause', 'help', 'trophy']) get(k).onclick = () => g.panel(k)
+    this.bubbles = g.npcs.map(() => get('bubbles').appendChild(document.createElement('div')))
+  }
+  modal() {
+    const g = this.g,
+      k = g.end || g.menu
+    if (k === this.last) return
+    this.last = k
+    const el = get('modal')
+    el.hidden = !k
+    if (!k) return
+    const title = g.end
+      ? '成功出逃！'
+      : k === 'trophy'
+        ? '成就手册'
+        : k === 'help'
+          ? '出逃指南'
+          : '小熊猫出逃计划'
+    const content = g.end
+      ? `<p class="big">${g.end}　·　${g.score} 分</p><p>已找到 ${g.data.routes.length} / 3 条出逃路线<br>本轮被捕 ${g.catchCount} 次　·　最高分 ${g.data.best}</p>`
+      : k === 'help'
+        ? guide
+        : k === 'trophy'
+          ? `<p>已解锁 ${g.data.awards.length} / 10　·　最佳 ${g.data.best} 分</p><div class="list">${(Object.keys(awards) as Award[]).map((a) => '<div class="' + (g.data.awards.includes(a) ? 'won' : '') + '"><b>' + awards[a] + '</b><small>' + hints[a] + '</small></div>').join('')}</div><p>出逃记录　${g.data.routes.join(' · ') || '等待首次出逃'}</p>`
+          : `<p>上海野生动物园　·　小熊猫馆</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
+    el.innerHTML = `<section><div class="logo">${panda}</div><h1>${title}</h1>${content}<footer>${!g.end ? '<button id="resume">继续游戏</button>' : ''}${k === 'pause' ? '<button id="guide">玩法</button>' : ''}${g.end || k === 'pause' ? '<button id="restart">' + (g.end ? '再逃一次' : '重新开始') + '</button>' : ''}</footer></section>`
+    if (get('resume')) get('resume').onclick = () => g.panel('')
+    if (get('restart')) get('restart').onclick = () => g.reset(true)
+    if (get('guide')) get('guide').onclick = () => g.panel('help')
+  }
+  drawMap() {
+    const g = this.g,
+      c = this.map
+    c.setTransform(1, 0, 0, 1, 130, 130)
+    c.fillStyle = '#aacf6f'
+    c.fillRect(-130, -130, 260, 260)
+    c.rotate(g.input.yaw)
+    const circle = (x: number, z: number, r: number, k: string) => {
+      c.fillStyle = k
+      c.beginPath()
+      c.arc(x * 7, z * 7, r, 0, 7)
+      c.fill()
+    }
+    c.fillStyle = '#f6d696'
+    c.fillRect(-15, -120, 30, 220)
+    c.fillRect(-86, -11, 91, 22)
+    c.fillStyle = '#6acee6'
+    c.beginPath()
+    c.ellipse(51, 10, 25, 18, 0, 0, 7)
+    c.fill()
+    c.lineWidth = 5
+    c.strokeStyle = '#85603f'
+    c.strokeRect(-91, -84, 182, 168)
+    c.fillStyle = '#246f50'
+    c.fillRect(-17, -90, 34, 12)
+    c.fillStyle = '#ca7842'
+    c.fillRect(43, -81, 26, 49)
+    circle(-10, 2, 16, '#428650')
+    circle(-10, 2, 11, '#63a047')
+    if (!g.key) {
+      circle(-4, -1, 10, '#b87620')
+      circle(-4, -1, 7, '#ffdc28')
+    }
+    for (const n of g.npcs) circle(n.pos.x, n.pos.z, n.keeper ? 9 : 4, n.keeper ? '#e23b36' : '#fff5df')
+    c.fillStyle = '#304735'
+    c.font = 'bold 21px sans-serif'
+    c.textAlign = 'center'
+    c.fillText('N', 0, -101)
+    c.translate(g.pos.x * 7, g.pos.z * 7)
+    c.rotate(-g.facing)
+    c.fillStyle = '#ff641e'
+    c.lineWidth = 4
+    c.strokeStyle = '#fff'
+    c.beginPath()
+    c.moveTo(0, 16)
+    c.lineTo(-11, -9)
+    c.lineTo(11, -9)
+    c.closePath()
+    c.fill()
+    c.stroke()
+  }
+  tick() {
+    const g = this.g
+    this.modal()
+    if (this.audio !== g.data.sound) {
+      this.audio = g.data.sound
+      get('audio').innerHTML = audio(this.audio)
+    }
+    if (this.last) return
+    this.drawMap()
+    const str = (id: string, s: string) => {
+      const e = get(id)
+      if (e.textContent !== s) e.textContent = s
+    }
+    str('score', String(g.score))
+    str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
+    str('task', g.open ? '沿主路向北跑' : g.key ? '靠近大门，按 E 互动' : '找钥匙 · 爬树 · 翻栏')
+    const bar = get('stamina').firstElementChild as HTMLElement
+    bar.style.width = g.energy + '%'
+    const h = get('heat').lastElementChild!
+    if (h.getAttribute('data-n') !== String(g.level)) {
+      h.setAttribute('data-n', String(g.level))
+      h.innerHTML = '<i>' + '★'.repeat(g.level) + '</i>' + '★'.repeat(5 - g.level)
+    }
+    str('toast', g.toastTime ? g.toast : '')
+    str('combo', g.chain > 0 ? '+' + g.points + (g.combo > 1 ? '   ×' + g.combo + ' 连击' : '') : '')
+    get('tips').hidden = !!g.context || g.keeper.chasing || g.dead || !!g.capture
+    str(
+      'prompt',
+      g.capture
+        ? '快躲开！按 F 装死'
+        : g.dead
+          ? '装死中 · 移动起身'
+          : (matchMedia('(max-width:850px),(pointer:coarse)').matches
+              ? g.context.replace('E · ', '互动 · ').replace('右键 · ', '叼 / 扔 · ')
+              : g.context) || (g.keeper.chasing ? '饲养员追来了！' : ''),
+    )
+    str('charge', g.charge ? '翻滚蓄力 ' + Math.floor(g.charge * 100) + '%' : '')
+    document.body.classList.toggle('danger', g.capture > 0)
+    for (const [i, n] of g.npcs.entries()) {
+      const el = this.bubbles[i],
+        txt =
+          n.state === 'photo'
+            ? '咔嚓！'
+            : n.state === 'chase'
+              ? '别跑！'
+              : n.state === 'stun'
+                ? '?!'
+                : n.state === 'run'
+                  ? '哇！'
+                  : ''
+      if (!txt) {
+        el.hidden = true
+        continue
+      }
+      const v = n.pos.clone()
+      v.y += 2.22
+      v.project(g.camera)
+      el.hidden = v.z > 1 || Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.88
+      if (!el.hidden) {
+        el.textContent = txt
+        el.style.left = (v.x + 1) * 50 + '%'
+        el.style.top = (1 - v.y) * 50 + '%'
+      }
+    }
+  }
+}

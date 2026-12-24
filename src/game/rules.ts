@@ -1,0 +1,71 @@
+export const cfg = {
+  dt: 1 / 60,
+  walk: 4.3,
+  sprint: 7.5,
+  jump: 8.1,
+  gravity: 22,
+  spawn: [0, 7.07] as const,
+  gateZ: -12,
+  keeper: [-7, -6] as const,
+  tree: [-10, 2] as const,
+  pond: [7.3, 1.4] as const,
+}
+export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+export const angle = (a: number, b: number, s: number) =>
+  a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * s
+export function random(seed: number) {
+  return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+}
+export const wet = (x: number, z: number) =>
+  ((x - cfg.pond[0]) / 3.6) ** 2 + ((z - cfg.pond[1]) / 2.55) ** 2 < 1
+export const stars = (n: number) => Math.min(5, Math.ceil(n / 20))
+export function exitAt(x: number, z: number, open: boolean) {
+  if (z < -12.9 && Math.abs(x) < 2.35 && open) return '钥匙开门'
+  if (x < -13.9 && Math.abs(z - 2) < 2.6) return '树顶飞跃'
+  if (z < -13 && x > 6 && x < 10) return '翻越围栏'
+  if (Math.abs(x) > 13.9 || Math.abs(z) > 13.25) return x < -13.9 ? '树顶飞跃' : '翻越围栏'
+  return ''
+}
+export const awards = {
+  first: '初次捣蛋',
+  photo: '上海顶流',
+  food: '苹果自由',
+  roll: '毛球保龄球',
+  tree: '树上邻居',
+  water: '落汤熊猫',
+  key: '钥匙到手',
+  escape: '越狱高手',
+  fake: '演技派',
+  combo: '连环事故',
+}
+export type Award = keyof typeof awards
+export const hints: Record<Award, string> = {
+  first: '撞动一件道具',
+  photo: '让三人同时拍照',
+  food: '吃掉三个苹果',
+  roll: '一次翻滚撞动三件物品',
+  tree: '爬上大树',
+  water: '跳进浅水池',
+  key: '拿到金钥匙',
+  escape: '从园区逃出',
+  fake: '装死骗过饲养员',
+  combo: '连续捣蛋五次',
+}
+export type Save = { best: number; awards: Award[]; routes: string[]; sound: boolean }
+const slot = 'panda.park.v1'
+export function read(): Save {
+  try {
+    const s = JSON.parse(localStorage.getItem(slot) || 'null')
+    if (s && Array.isArray(s.routes) && Array.isArray(s.awards)) return s
+  } catch {
+    /* private mode */
+  }
+  return { best: 0, awards: [], routes: [], sound: true }
+}
+export function save(s: Save) {
+  try {
+    localStorage.setItem(slot, JSON.stringify(s))
+  } catch {
+    /* session only */
+  }
+}

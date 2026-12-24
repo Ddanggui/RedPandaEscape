@@ -1,0 +1,610 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: #afe2ef;
+  color: #293f32;
+  font:
+    800 15px 'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  user-select: none;
+  overflow: hidden;
+  touch-action: none;
+  --paper: #fff7dd;
+  --ink: #293f32;
+  --rim: 2.5px solid var(--ink);
+  --lift: 0 3px 0 #223529b3, 0 5px 12px #3e321327;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: var(--rim);
+  box-shadow: var(--lift);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: auto;
+  padding: 0;
+}
+button:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+button:hover {
+  background: #ffe490;
+}
+button:focus-visible {
+  outline: 3px solid orange;
+}
+#game,
+#hud,
+#load {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#hud {
+  pointer-events: none;
+  overflow: hidden;
+}
+#load {
+  display: grid;
+  place-items: center;
+  background: #fff1c4;
+  font-size: 24px;
+}
+#status,
+#mission,
+header,
+#heat,
+nav,
+#tips,
+#toast,
+#prompt,
+#combo,
+#charge,
+#mapbox,
+#stick {
+  position: absolute;
+}
+#status {
+  top: 22px;
+  left: 24px;
+  width: 222px;
+  height: 76px;
+}
+#portrait {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  box-shadow: var(--lift);
+  background: var(--ink);
+  padding: 3px;
+}
+#scorebar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--paper);
+  border: var(--rim);
+  border-radius: 23px;
+  margin: 4px 0 0 33px;
+  padding: 0 14px 0 49px;
+  height: 44px;
+  box-shadow: var(--lift);
+}
+#scorebar svg {
+  color: #ed6a2d;
+}
+#scorebar strong {
+  font:
+    bold 25px/1 'Trebuchet MS',
+    sans-serif;
+}
+#scorebar small {
+  font-size: 13px;
+  color: #796646;
+  margin-left: auto;
+  white-space: nowrap;
+}
+#stamina {
+  position: absolute;
+  top: 52px;
+  left: 60px;
+  width: 151px;
+  height: 17px;
+  border-radius: 20px;
+  border: var(--rim);
+  background: #3a4b39;
+  overflow: hidden;
+  box-shadow: 0 1px 0 #fff6;
+}
+#stamina b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#c6f568 36%, #8ad73e 38%);
+  border-radius: 12px;
+}
+#mission {
+  display: flex;
+  align-items: center;
+  top: 112px;
+  left: 29px;
+  border-radius: 17px;
+  padding: 10px 17px 11px 13px;
+  gap: 10px;
+  background: #193d34ed;
+  color: white;
+  box-shadow:
+    0 3px 0 #10271f80,
+    inset 0 0 0 1.5px #ffffff25;
+  line-height: 1.5;
+}
+#mission svg {
+  color: #ffda47;
+  width: 25px;
+  height: 25px;
+}
+#mission b {
+  display: block;
+  letter-spacing: 1px;
+  font-size: 16px;
+}
+#mission span {
+  display: block;
+  color: #ffe4a1;
+  font-size: 12px;
+}
+header {
+  display: flex;
+  gap: 11px;
+  right: 25px;
+  top: 25px;
+}
+header button {
+  width: 45px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+header #pause {
+  background: #ffce45;
+}
+#heat {
+  right: 26px;
+  top: 86px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background: #213f36ed;
+  color: #fff8df;
+  border-radius: 50px;
+  font-size: 12px;
+}
+#heat b {
+  font: 22px/1 sans-serif;
+  letter-spacing: 2px;
+  color: #789183;
+}
+#heat i {
+  font-style: normal;
+  color: #ffd447;
+}
+nav {
+  display: flex;
+  gap: 6px;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  padding: 7px;
+  background: #18392fd9;
+  box-shadow: 0 4px 0 #1b32267a;
+}
+nav button {
+  gap: 5px;
+  min-height: 35px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 16px;
+  padding: 4px 11px 4px 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #fffada;
+  font-size: 14px;
+}
+nav button:hover {
+  color: #19382c;
+}
+kbd,
+#tips b {
+  background: var(--paper);
+  font:
+    900 14px 'Trebuchet MS',
+    sans-serif;
+  padding: 4px 7px;
+  color: var(--ink);
+  min-width: 25px;
+  border-radius: 7px;
+  box-shadow: 0 2px 0 #c5ac7b;
+}
+nav button:last-child kbd {
+  background: #ffda4d;
+}
+#tips {
+  bottom: 89px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #fff;
+  text-shadow:
+    0 1px 3px #182613,
+    1px 1px 4px #1f3927;
+  font-size: 14px;
+}
+#tips b {
+  font-size: 12px;
+  padding: 3px 6px;
+  text-shadow: none;
+}
+#mapbox {
+  bottom: 38px;
+  left: 31px;
+  width: 138px;
+  aspect-ratio: 1;
+  background: #fff1c8;
+  padding: 5px;
+  border: var(--rim);
+  border-radius: 50%;
+  box-shadow: var(--lift);
+}
+#map {
+  width: 100%;
+  border-radius: 50%;
+}
+#mapbox div {
+  background: var(--ink);
+  border-radius: 20px;
+  color: white;
+  text-align: center;
+  position: absolute;
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -9px;
+  padding: 5px 16px;
+  font-size: 13px;
+}
+#toast,
+#charge,
+#prompt,
+#combo {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 20px;
+  border-radius: 30px;
+  background: #fff5d8;
+  border: var(--rim);
+  box-shadow: var(--lift);
+  white-space: nowrap;
+}
+#toast {
+  top: 9%;
+  background: #ffdc57;
+}
+#combo {
+  top: 18%;
+  color: #fff6ca;
+  background: #de5621;
+  font-size: 20px;
+  rotate: -3deg;
+}
+#charge {
+  bottom: 31%;
+  background: #ffcd31;
+}
+#prompt {
+  bottom: 16%;
+  color: white;
+  background: #234035e6;
+  border: 1px solid #ffffff82;
+  box-shadow: 0 2px 6px #29443538;
+}
+#toast:empty,
+#charge:empty,
+#combo:empty,
+#prompt:empty,
+#stick {
+  display: none;
+}
+#bubbles div {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: white;
+  padding: 4px 10px;
+  border: 2px solid #483528;
+  border-radius: 18px 18px 18px 3px;
+  color: #462e29;
+}
+body.danger #hud {
+  box-shadow: inset 0 0 64px #ff4828b3;
+}
+#modal:not([hidden]) {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: #153a345e;
+  backdrop-filter: blur(6px);
+  padding: 10px;
+}
+#modal section {
+  max-height: 92dvh;
+  width: min(460px, 96vw);
+  overflow: auto;
+  touch-action: pan-y;
+  background: var(--paper);
+  border: 3px solid #25362f;
+  border-radius: 31px;
+  box-shadow: 0 7px 0 #213b31;
+  padding: 19px 26px 24px;
+  text-align: center;
+}
+#modal h1 {
+  font-size: 26px;
+  margin: 0;
+}
+#modal p,
+#modal .routes {
+  font-size: 14px;
+  line-height: 1.75;
+  font-weight: 600;
+}
+#modal .routes {
+  background: #f1e3b8;
+  border-radius: 16px;
+  padding: 12px 16px;
+  text-align: left;
+}
+#modal .routes b,
+.big {
+  color: #c04a23;
+}
+#modal .logo {
+  width: 75px;
+  margin: auto;
+}
+#modal footer {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 21px 0 3px;
+}
+footer button {
+  border-radius: 30px;
+  padding: 9px 17px;
+}
+footer button:first-child {
+  background: #ffcd43;
+}
+#modal .list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#modal .list div {
+  border-radius: 10px;
+  background: #ece8d3;
+  color: #7c8072;
+  padding: 9px 4px;
+}
+#modal small {
+  display: block;
+  font-size: 11px;
+}
+#modal .list .won {
+  background: #ffdc6e;
+  color: #68391f;
+}
+@media (max-width: 1080px) {
+  #mapbox {
+    width: 105px;
+    left: 18px;
+    bottom: 27px;
+  }
+  nav {
+    gap: 1px;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  #tips {
+    bottom: 83px;
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #status {
+    transform-origin: top left;
+    transform: scale(0.78);
+    top: 12px;
+    left: 10px;
+  }
+  #mission {
+    transform: scale(0.76);
+    transform-origin: top left;
+    top: 79px;
+    left: 12px;
+  }
+  header {
+    top: 14px;
+    right: 12px;
+    gap: 6px;
+  }
+  header button {
+    width: 36px;
+  }
+  header svg {
+    width: 18px;
+  }
+  #heat {
+    top: 60px;
+    right: 11px;
+    transform: scale(0.8);
+    transform-origin: top right;
+  }
+  #mapbox {
+    display: none;
+  }
+  #tips,
+  nav kbd {
+    display: none;
+  }
+  nav {
+    transform: none;
+    background: none;
+    box-shadow: none;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: auto;
+    right: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, 51px);
+    gap: 7px;
+    justify-items: end;
+  }
+  nav button {
+    width: 51px;
+    height: 51px;
+    border-radius: 50%;
+    background: #fff5dbe8;
+    color: #263b30;
+    border: var(--rim);
+    box-shadow: var(--lift);
+    font-size: 13px;
+    padding: 0;
+  }
+  nav button:first-child {
+    grid-area: 3/3;
+    background: #ffd144;
+  }
+  nav button:nth-child(2) {
+    grid-area: 3/2;
+  }
+  nav button:nth-child(3) {
+    grid-area: 2/2;
+  }
+  nav button:nth-child(4) {
+    grid-area: 2/3;
+  }
+  nav button:nth-child(5) {
+    grid-area: 3/1;
+  }
+  nav button:nth-child(6) {
+    grid-area: 2/1;
+  }
+  nav button:last-child {
+    grid-area: 1/3;
+    background: #afe578;
+  }
+  #stick {
+    display: grid;
+    place-items: center;
+    bottom: 32px;
+    left: 23px;
+    width: 109px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #1b342b60;
+    border: 2px solid #fff8;
+    pointer-events: auto;
+  }
+  #nub {
+    width: 51px;
+    height: 51px;
+    border-radius: 50%;
+    background: #fff5d6;
+    border: var(--rim);
+    box-shadow: var(--lift);
+  }
+  #prompt,
+  #charge,
+  #combo,
+  #toast {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+  #prompt {
+    bottom: 26%;
+  }
+  #charge {
+    bottom: 39%;
+  }
+  #toast {
+    top: 21%;
+  }
+  #combo {
+    top: 28%;
+  }
+}
+@media (max-width: 365px) {
+  #status {
+    transform: scale(0.65);
+  }
+  header {
+    gap: 4px;
+  }
+  header button {
+    width: 32px;
+  }
+  #stick {
+    scale: 0.8;
+    left: 6px;
+  }
+  nav {
+    scale: 0.92;
+    transform-origin: bottom right;
+  }
+}
+@media (max-height: 520px) {
+  #stick {
+    scale: 0.8;
+    transform-origin: bottom left;
+    bottom: 18px;
+  }
+  nav {
+    scale: 0.8;
+    transform-origin: bottom right;
+  }
+  #prompt {
+    bottom: 12%;
+  }
+  #charge {
+    bottom: 22%;
+  }
+  #toast {
+    top: 6%;
+  }
+  #combo {
+    top: 17%;
+  }
+  #mission {
+    scale: 0.84;
+  }
+  #modal section {
+    padding: 12px;
+  }
+  #modal .logo {
+    display: none;
+  }
+}
