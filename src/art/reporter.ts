@@ -20,7 +20,27 @@ export class Reporter {
       range = 5,
       alt = 2.43,
       angle = g.input.yaw
-    if (id === 'report0') {
+    if (g.city?.ferry) {
+      const body = g.panda.root.position
+      x = body.x
+      z = body.z
+      range = 6.8
+      alt = 2.35
+      y = 3.26
+      angle = g.city.returning ? Math.PI : 0
+    } else if (id === 'pearl') {
+      x = p.x
+      z = p.z
+      range = 5.8
+      alt = p.y + 2.2
+      y = p.y + 0.6
+      angle = -0.75
+    } else if (id === 'pilot' || id === 'hoops' || id === 'lu') {
+      range = 6.1
+      alt = 0.97
+      y = 2.58
+      angle = 0
+    } else if (id === 'report0') {
       x = (p.x - 16) * 0.5
       z = (p.z + 17) * 0.5
       y = 2.48
@@ -93,11 +113,11 @@ export class Reporter {
       size = renderer.getSize(new T.Vector2())
     const w = Math.min(size.x, (size.y * 16) / 9, 960),
       h = (w * 9) / 16
-    const markers = g.outside ? g.outdoor!.markers : g.city ? g.cityView!.markers : [],
+    const markers = g.outside ? g.outdoor!.markers : g.city && !g.city.east ? g.cityView!.markers : [],
       wasVisible = markers.map((m) => m.visible)
     markers.forEach((m) => (m.visible = false))
     const hidden = g.npcs.filter((n) => !n.model.root.visible)
-    if (id.startsWith('report') || id === 'cover') {
+    if (id.startsWith('report') || id === 'cover' || id === 'pilot') {
       for (const n of g.npcs) n.model.root.visible = false
     }
     try {

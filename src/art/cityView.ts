@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { Crossing, wharf, bundFront } from './river'
 import { streetScene } from './shanghai'
 import { car, Subway } from './transit'
 import { group, put, sign, mesh, tube } from './shapes'
@@ -6,6 +7,7 @@ import { bund, spots, traffic, carX, walkSignal } from '../game/city'
 import type { CityRun } from '../game/cityRun'
 import type { Game } from '../game/game'
 export class CityView {
+  crossing: Crossing
   sun: T.DirectionalLight
   subway: Subway
   city: ReturnType<typeof streetScene>
@@ -59,15 +61,24 @@ export class CityView {
       return m
     })
     this.subway = new Subway(s)
+    this.crossing = new Crossing(s)
+    wharf(street, 10, -45.6, '金陵东路渡口')
+    for (const k of [-1, 1]) {
+      bundFront(street, k * 22, -18, k === 1 ? 1 : 2, Math.PI)
+      bundFront(street, k * 38, -18, 0, Math.PI)
+    }
   }
   update(g: Game, run: CityRun) {
     const t = run.time,
       cam = g.camera,
       p = g.pos
-    this.street.visible = !run.ride
-    this.subway.root.visible = !!run.ride
+    this.street.visible = !run.ride || run.ferry
+    this.crossing.root.visible = run.ferry
+    this.city.ferry.visible = !run.ferry
+    this.subway.root.visible = !!run.ride && !run.ferry
     if (run.ride) {
-      this.subway.ride(g, run.ride, run.returning)
+      if (run.ferry) this.crossing.update(g, run)
+      else this.subway.ride(g, run.ride, run.returning)
       for (const n of g.npcs) n.model.root.visible = false
     }
     const { x, z } = g.panda.root.position

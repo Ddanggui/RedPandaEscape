@@ -106,6 +106,19 @@ export class Panda {
           : Math.sin(g + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.7 * m
       l.rotation.z = stand && front ? (i < 2 ? -1 : 1) * (0.72 + 0.21 * Math.sin(t * 17)) : 0
     })
+    if (mode === 'glide' || mode === 'climb') {
+      this.legs.forEach((leg, i) => {
+        const side = i < 2 ? -1 : 1
+        if (mode === 'glide') {
+          leg.rotation.x = i % 2 ? -0.35 : 0.65
+          leg.rotation.z = side * (1.32 + 0.09 * Math.sin(t * 7))
+        } else {
+          const reach = Math.sin(t * 11 + (i === 0 || i === 3 ? 0 : Math.PI))
+          leg.rotation.x += reach * 0.45
+          leg.rotation.z = side * (0.42 + reach * 0.16)
+        }
+      })
+    }
     this.tail.forEach((r, i) => {
       r.rotation.y = roll ? 0.5 : (i === 0 ? 0.46 : 0.107) * Math.cos(t * 2.8 - i * 0.35) + 0.094
       r.rotation.x =

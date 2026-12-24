@@ -10,6 +10,8 @@ import { sound } from '../audio/effects'
 import { SafariPark } from '../art/safariPark'
 import { Gazette } from './news'
 import { garden, nearReport, parkPond, pads, atMainGate, free, zooScenery, landmarks } from './safari'
+import { PudongView } from '../art/pudongView'
+import { skyline } from './pudong'
 import { CityView } from '../art/cityView'
 import { CityRun } from './cityRun'
 import { cityStart, cityScenery } from './city'
@@ -29,6 +31,30 @@ export class Game {
     npcs: ReturnType<typeof crowd>
   }
   private urbanWorld?: { scene: T.Scene; park: CityView; sim: Physics; npcs: ReturnType<typeof crowd> }
+  private eastWorld?: { scene: T.Scene; park: PudongView; sim: Physics; npcs: ReturnType<typeof crowd> }
+  switchBank(east: boolean) {
+    if (east && !this.eastWorld) {
+      const scene = new T.Scene()
+      this.eastWorld = {
+        scene,
+        park: new PudongView(scene),
+        sim: new Physics(scene, false, true, true),
+        npcs: crowd(scene, false, true, true),
+      }
+    }
+    const world = east ? this.eastWorld! : this.urbanWorld!
+    this.scene = world.scene
+    this.sim = world.sim
+    this.npcs = world.npcs
+    this.scene.add(this.panda.root, this.shadow, ...this.bits.map((b) => b.m))
+    this.city!.east = east
+    this.zoom = 0
+  }
+  resumeFourth() {
+    this.resumeCity()
+    this.news = new Gazette()
+    this.city!.sail()
+  }
   city?: CityRun
   get cityView() {
     return this.urbanWorld?.park
@@ -104,6 +130,8 @@ export class Game {
   enterCity() {
     this.drop(false)
     this.useWorld(false, true)
+    this.eastWorld?.sim.items.forEach((it) => this.eastWorld!.sim.reset(it))
+    this.eastWorld?.npcs.forEach((n) => n.reset())
     this.sim.items.forEach((it) => this.sim.reset(it))
     this.open = this.key = false
     this.reset(false)
@@ -363,7 +391,7 @@ export class Game {
       }
     }
     this.city?.interact()
-    if (this.city?.ride) return
+    if (this.city?.busy) return
     if (!this.climbing && i.press('KeyC')) {
       if (this.held) {
         this.drop()
@@ -669,9 +697,11 @@ export class Game {
       this[k] = Math.max(0, this[k] - dt)
     this.heat = Math.max(0, this.heat - dt * (this.dead ? 10 : 1.45))
     if (this.city?.tick(dt)) return
-    this.interact()
-    if (this.city?.ride) return
-    this.motion(dt)
+    if (!this.city?.pearl.flying) {
+      this.interact()
+      if (this.city?.busy) return
+      this.motion(dt)
+    }
     if (this.end) return
     this.sim.world.step()
     i.taps.clear()
@@ -680,6 +710,10 @@ export class Game {
     if (p.y < -2) {
       this.reset(false)
       return
+    }
+    if (this.city?.pearl.flying) {
+      this.city.pearl.afterStep()
+      if (this.end) return
     }
     this.city?.traffic()
     this.collisions()
@@ -747,19 +781,21 @@ export class Game {
     else if (this.indoor) this.park.update(t, this.open)
     this.sim.sync()
     const v = this.sim.player.linvel()
-    this.mode = this.dead
-      ? 'dead'
-      : this.climbing
-        ? 'climb'
-        : this.roll
-          ? 'roll'
-          : this.show
-            ? 'show'
-            : 'walk'
+    this.mode = this.city?.pearl.flying
+      ? 'glide'
+      : this.dead
+        ? 'dead'
+        : this.climbing || this.city?.pearl.height
+          ? 'climb'
+          : this.roll
+            ? 'roll'
+            : this.show
+              ? 'show'
+              : 'walk'
     const body = this.panda.root
     body.position.copy(p)
     body.position.y -= 0.43 + (this.wet ? 0.145 : 0)
-    body.rotation.y = this.facing
+    body.rotation.set(0, this.facing, 0)
     body.scale.set(
       1 + this.charge * 0.11,
       1 - this.charge * 0.23,
@@ -800,7 +836,7 @@ export class Game {
         y = this.aim.y + dir.y * u
       if (!this.indoor) {
         if (
-          (this.city ? cityScenery : zooScenery).some(
+          (this.city?.east ? skyline : this.city ? cityScenery : zooScenery).some(
             (b) =>
               y < b.h + 0.32 && Math.abs(x - b.x) < b.w / 2 + 0.25 && Math.abs(z - b.z) < b.d / 2 + 0.25,
           )
@@ -854,6 +890,7 @@ export class Game {
       this.aim.y + (cam.aspect < 1 ? 0.22 : 0.53) * Math.min(1, this.zoom / 4.5),
       this.aim.z,
     )
-    if (this.city) this.cityView!.update(this, this.city)
+    if (this.city?.east) this.eastWorld!.park.update(this, this.city)
+    else if (this.city) this.cityView!.update(this, this.city)
   }
 }

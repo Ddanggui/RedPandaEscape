@@ -39,6 +39,10 @@ src/game/city.ts 定义街区布局、碰撞、信号灯和车流位置。src/ga
 
 src/art/cityView.ts 负责城市渲染，shanghai.ts 构造建筑及沿江景观，transit.ts 构造车辆和地铁。src/ui/cityHud.ts 提供市区导览与通用奖励弹窗。热搜、点赞和留言只随本局生效。历史 free 成就可识别旧版成功出园的玩家。
 
+## 第四关与过江
+
+Game.switchBank 切换独立场景、物理世界和人群，继续使用同一个 CityRun 和 Gazette。非当前岸暂停模拟，往返不重新生成道具。CityRun 负责两岸交通，src/art/river.ts 负责甲板、海鸥和外滩建筑。PudongView 负责陆家嘴场景和跟拍镜头。src/game/pudong.ts 中的 PearlRun 把攀爬、滑翔与落地分开，攀爬使用塔体轮廓约束，滑翔使用 Rapier 重力并叠加升力。穿环按角色穿越环面时的距离判定。
+
 ## 测试策略
 
 Vitest 仅替换画面、音效和浏览器外设，测试中使用游戏实际状态机和物理库。路线测试从相应入口开始，按固定步数模拟按键。Playwright 单独检查离线产物加载、反馈、菜单和窄屏按钮。实机帧率和多指手感仍需在目标设备验收。

@@ -2,7 +2,7 @@ import type * as T from 'three'
 import { box, ball, tube, rod, group, bake, sign, type Parent } from './shapes'
 import { tree } from './park'
 import { random } from '../game/rules'
-import { buildings, trees, streets, spots, east } from '../game/city'
+import { buildings, trees, streets, spots } from '../game/city'
 const cream = '#fff0c7',
   ink = '#23435c',
   red = '#dc3438',
@@ -189,7 +189,7 @@ function kiosk(s: Parent) {
   })
   return buns
 }
-function station(s: Parent, x: number, z: number, name: string) {
+export function station(s: Parent, x: number, z: number, name: string) {
   const p = group(s, x, 0, z - 2.35)
   box(p, ink, 0, 1.56, -1, 4.52, 3.12, 0.47)
   for (const a of [-1, 1]) {
@@ -208,7 +208,7 @@ function station(s: Parent, x: number, z: number, name: string) {
   }
   bake(p)
   sign(s, '地铁 · ' + name, x, 3.16, z - 0.76, 4.65, 0.75, '#fff', '#c51c30')
-  sign(s, '↓  观光线', x, 1.94, z - 3.08, 2.2, 0.52, cream, '#13845f')
+  sign(s, '↓  2号线', x, 1.94, z - 3.08, 2.2, 0.52, cream, '#13845f')
 }
 export function streetScene(s: Parent) {
   const ground = group(s)
@@ -285,7 +285,6 @@ export function streetScene(s: Parent) {
   }
   bake(far, false)
   facades(s)
-  station(s, spots[2].x, spots[2].z, '人民广场')
-  station(s, east.x, east.z, '外 滩')
+  station(s, spots[2].x, spots[2].z, '南京东路站')
   return { signals, buns: kiosk(s), ferry: waterfront(s) }
 }

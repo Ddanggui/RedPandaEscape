@@ -1,5 +1,6 @@
 import type { Game } from './game'
-import { bund, east, spots, near, rideDuration, carX, traffic, streets, walkSignal } from './city'
+import { pier, metro, dock, tower, voyage, PearlRun, cabAt } from './pudong'
+import { bund, spots, near, rideDuration, carX, traffic, streets, walkSignal } from './city'
 
 export class CityRun {
   time = 0
@@ -9,7 +10,53 @@ export class CityRun {
   steam = 0
   caughtBun = false
   won = false
-  constructor(private g: Game) {}
+  east = false
+  ferry = false
+  waved = false
+  pearl: PearlRun
+  constructor(private g: Game) {
+    this.pearl = new PearlRun(g)
+  }
+  get busy() {
+    return !!(this.ride || this.pearl.height)
+  }
+  sail() {
+    this.depart(true)
+  }
+  depart(byBoat: boolean) {
+    const g = this.g
+    this.returning = this.east
+    this.ferry = byBoat
+    this.waved = false
+    g.drop(false)
+    if (this.east) g.switchBank(false)
+    this.ride = byBoat ? voyage : rideDuration
+    g.end = ''
+    g.panel('')
+    g.spin = g.roll = g.charge = g.show = g.showCd = g.jumpBuffer = g.coyote = g.toastTime = 0
+    g.dead = false
+    g.facing = 0
+    g.sim.player.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    g.news.pending = []
+    for (const b of g.bits) {
+      b.life = 0
+      b.m.visible = false
+    }
+    if (!byBoat) this.headline(2)
+    else {
+      g.news.social(
+        'voyage',
+        '轮渡',
+        '东金线开船了，甲板上多了一条大尾巴',
+        '小熊猫搭上了往返金陵东路与东昌路的轮渡。甲板上举手，试试能不能让海鸥入镜。',
+        666,
+        '靠窗的位置让给尾巴了。',
+        2.3,
+      )
+      g.ding('chirp')
+    }
+  }
+
   headline(i: number) {
     const g = this.g
     if (!g.news.trend(i)) return
@@ -21,6 +68,7 @@ export class CityRun {
     g.ding('chirp')
   }
   pose() {
+    if (this.east) return
     const g = this.g
     if (near(g.pos, spots[0])) this.headline(0)
     if (!this.won && near(g.pos, bund) && g.news.trends.size >= 2) {
@@ -35,6 +83,7 @@ export class CityRun {
     }
   }
   whisk() {
+    if (this.east) return
     if (this.steam <= 0 && near(this.g.pos, spots[1])) {
       this.steam = 2
       this.headline(1)
@@ -43,24 +92,26 @@ export class CityRun {
   interact() {
     const g = this.g,
       p = g.pos
-    const at = spots.findIndex((s) => near(p, s))
-    const back = near(p, east)
-    const road = streets.findIndex((z) => Math.abs(z - p.z) < 6.6)
-    if (at === 2 || back) {
-      g.context = back ? 'E · 返回人民广场' : 'E · 搭地铁到外滩'
-      if (g.input.press('KeyE')) {
-        g.drop(false)
-        this.ride = rideDuration
-        this.returning = back
-        g.input.reset()
-        g.spin = g.roll = g.charge = g.show = g.showCd = 0
-        g.dead = false
-        g.facing = 0
-        g.sim.player.setLinvel({ x: 0, y: 0, z: 0 }, true)
-        g.news.pending = []
-        this.headline(2)
+    if (near(p, this.east ? dock : pier)) {
+      g.context = this.east ? 'E · 乘轮渡回外滩' : 'E · 轮渡去陆家嘴'
+      if (g.input.press('KeyE')) this.sail()
+      return
+    }
+    if (near(p, this.east ? metro : spots[2])) {
+      g.context = this.east ? 'E · 2号线去南京东路' : 'E · 2号线去陆家嘴'
+      if (g.input.press('KeyE')) this.depart(false)
+      return
+    }
+    if (this.east) {
+      if (near(p, tower)) {
+        g.context = 'E · 攀爬东方明珠'
+        if (g.input.press('KeyE')) this.pearl.start()
       }
-    } else if (at >= 0) {
+      return
+    }
+    const at = spots.findIndex((s) => near(p, s))
+    const road = streets.findIndex((z) => Math.abs(z - p.z) < 6.6)
+    if (at >= 0) {
       const s = spots[at]
       g.context =
         at === 1 && this.steam > 0.77 && !this.caughtBun
@@ -107,23 +158,59 @@ export class CityRun {
         0,
       )
     }
-    if (!this.ride) return false
+    if (!this.ride) return this.east ? this.pearl.tick(dt) : false
+    if (this.ferry && g.input.press('KeyQ') && !this.waved) {
+      this.waved = true
+      g.show = 1.65
+      g.award('gull')
+      g.add(250, 8)
+      g.news.social(
+        'gull',
+        '江面',
+        '小熊猫一举手，海鸥也张开了翅膀',
+        '船上的摄影师抓拍到了这次跨物种合影。',
+        820,
+        '这张我要拿来当壁纸！',
+        0,
+      )
+      g.ding('chirp')
+    }
     this.ride = Math.max(0, this.ride - dt)
     g.input.reset()
-    g.context =
-      this.ride > 3.5
+    g.context = this.ferry
+      ? this.waved
+        ? '海鸥已入镜 · ' + (this.returning ? '金陵东路' : '东昌路') + '方向'
+        : 'Q · 在甲板上和海鸥合影'
+      : this.ride > 3.5
         ? '列车进站 · 请候车'
         : this.ride > 1.9
           ? '车门已开 · 自动上车'
-          : '下一站 · ' + (this.returning ? '人民广场' : '外滩')
+          : '下一站 · ' + (this.returning ? '南京东路站' : '陆家嘴站')
     if (!this.ride) {
       if (g.news.latest?.id === 'trend2' && g.news.live > 0) g.news.live = 4.5
-      const target = this.returning ? spots[2] : east
-      g.pos.set(target.x, 0.44, target.z + 0.25)
+      g.switchBank(!this.returning)
+      if (this.ferry && !this.returning) g.award('boat')
+      const target = this.ferry ? (this.returning ? pier : dock) : this.returning ? spots[2] : metro
+      this.ferry = false
+      g.show = 0
+      g.context = ''
+      if (this.east) {
+        g.news.post(
+          'lu',
+          '浦东',
+          '第四关 · 陆家嘴，向东方明珠出发！',
+          '在塔前金圈按互动攀爬。到上球体后跳起，左右控制尾巴穿过金环，落到滨江。',
+          0.45,
+        )
+      }
+
+      g.pos.set(target.x, 0.44, target === dock ? 34.2 : target.z + 0.25)
+      g.facing = this.east ? Math.PI : 0
       g.sim.player.setTranslation(g.pos, true)
       g.aim.set(g.pos.x, 0.83, g.pos.z)
       g.input.yaw = 0
-      g.input.pitch = 0.21
+      g.input.pitch = target === dock ? 0.12 : 0.21
+      g.input.distance = target === dock ? 7.2 : 5.55
       g.zoom = 0
       g.energy = 100
       g.ding('chirp')
@@ -133,7 +220,35 @@ export class CityRun {
   traffic() {
     const g = this.g,
       p = g.pos
-    if (this.bounce || p.y > 2.35) return
+    if (this.bounce || p.y > 2.35 || this.pearl.flying) return
+    if (this.east) {
+      for (let i = 0; i < 3; i++) {
+        const cab = cabAt(this.time, i)
+        if (Math.hypot(p.x - cab.x, p.z - cab.z) > 1.9) continue
+        this.bounce = 1.6
+        g.sim.player.setTranslation({ x: p.x, y: 2.1, z: p.z }, true)
+        g.sim.player.setLinvel(
+          { x: 10 * Math.cos(cab.angle), y: 11, z: -10 * Math.sin(cab.angle) },
+          true,
+        )
+        g.dead = false
+        g.add(120, 6)
+        g.award('bounce')
+        g.ding('jump')
+        g.burst(p)
+        g.news.social(
+          'roundabout',
+          '环岛',
+          '小熊猫在陆家嘴打到一辆弹射出租车',
+          '绕过环形天桥，橘色乘客在车顶提前下车。',
+          428,
+          '师傅，去天上怎么打表？',
+          0.33,
+        )
+        break
+      }
+      return
+    }
     for (const car of traffic) {
       if (Math.abs(car.z - p.z) > 1.3 || Math.abs(carX(this.time, car) - p.x) > (car.bus ? 3.55 : 2.1))
         continue

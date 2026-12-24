@@ -1,5 +1,6 @@
 import type { Game } from '../game/game'
 import { landmarks, dist, pads, region } from '../game/safari'
+import { tower, pier, dock, peak } from '../game/pudong'
 import { nextCity } from '../game/city'
 import './safari.css'
 export const pressUI = `<button id="press" title="园区快报 (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="19"><path d="M4 3h16v18H4zM7 8h10M7 12h5v5H7zM14 12h3m-3 4h3"/></svg>快报 <kbd>N</kbd><i></i></button>
@@ -8,7 +9,7 @@ const $ = (s: string) => document.getElementById(s)!
 export function paper(g: Game) {
   const { stories } = g.news
   return `<div class="imprint">${g.city ? '上海同城　/　♥ ' + g.news.likes + ' 赞' : '上海野生动物园　/　园内特刊'}　/　第 ${String(stories.length).padStart(2, '0')} 期</div>
- ${g.end ? '<div class="result">出逃成功　' + g.score + ' 分　·　最高 ' + g.data.best + ' 分</div>' : ''}
+ ${g.end ? '<div class="result">' + (g.city?.east ? '第四关完成' : '外滩头版') + '　' + g.score + ' 分　·　最高 ' + g.data.best + ' 分</div>' : ''}
  ${stories.length ? stories.map((a, i) => `<article class="${i === 0 ? 'lead' : ''}"><div><em>${a.tag}</em> <time>${a.time}</time></div><h2>${a.title}</h2>${a.photo ? '<img alt="现场抓拍" src="' + a.photo + '">' : ''}<p>${a.copy}</p>${a.likes ? '<div class="social"><b>♥ ' + a.likes + '</b>热评　' + a.reply + '</div>' : ''}</article>`).join('') : '<p>园内一切正常，记者正在等待第一条线索。</p><p>试试对游客举手，或者滚向一排路锥。</p>'}`
 }
 export function directory(g: Game) {
@@ -118,26 +119,35 @@ export function bulletin(g: Game) {
     push($('dispatch').children[1], latest.title)
   }
   push($('press').lastElementChild!, news.stories.length ? String(news.stories.length) : '')
-  $('pointer').hidden = g.indoor || !!g.city?.won
-  document.body.classList.toggle('underground', !!g.city?.ride)
+  $('pointer').hidden = g.indoor || !!g.city?.busy || !!g.city?.pearl.flying
+  document.body.classList.toggle('underground', !!g.city?.ride && !g.city.ferry)
+  document.body.classList.toggle('sailing', !!g.city?.ferry)
   $('press').title = g.city ? '上海快报 (N)' : '园区快报 (N)'
   document.body.classList.toggle('outdoor', !g.indoor)
   document.body.classList.toggle('onair', show)
   push(
     $('mapbox').lastElementChild!,
     g.city
-      ? g.pos.z < -33
-        ? '外滩'
-        : g.pos.z > 24
-          ? '步行街'
-          : '人民广场'
+      ? g.city.east
+        ? '陆家嘴'
+        : g.pos.z < -33
+          ? '外滩'
+          : g.pos.z > 24
+            ? '步行街'
+            : '南京东路'
       : g.outside
         ? region(g.pos.x, g.pos.z)
         : '小熊猫馆',
   )
   if (g.indoor) return
   const target = g.city
-    ? nextCity(g.pos, news.trends)
+    ? g.city.east
+      ? g.city.pearl.finished
+        ? dock
+        : tower
+      : g.city.won
+        ? pier
+        : nextCity(g.pos, news.trends)
     : news.ready
       ? { x: 0, z: -44, short: '正门' }
       : news.next(g.pos)
@@ -148,14 +158,56 @@ export function bulletin(g: Game) {
   ;($('pointer').firstElementChild as HTMLElement).style.transform = 'rotate(' + a + 'rad)'
   push($('pointer').lastElementChild!, target.short + ' ' + d + ' m')
   if (g.city) {
+    const { pearl, ride, ferry, returning, east } = g.city
+    if (ride) {
+      push($('goal'), ferry ? '东金线 · 黄浦江' : '地铁 2 号线')
+      push(
+        $('task'),
+        ferry
+          ? returning
+            ? '东昌路 → 金陵东路'
+            : '金陵东路 → 东昌路'
+          : returning
+            ? '陆家嘴 → 南京东路'
+            : '南京东路 → 陆家嘴',
+      )
+      return
+    }
+    if (east) {
+      push(
+        $('goal'),
+        pearl.flying
+          ? '滑翔穿环 ' + pearl.hits + ' / 3'
+          : pearl.height === peak
+            ? '跳下观景台'
+            : pearl.height
+              ? '正在攀登 ' + Math.round((100 * pearl.height) / peak) + '%'
+              : pearl.finished
+                ? '陆家嘴 · 自由探索'
+                : '第四关 · 攀登东方明珠',
+      )
+      push(
+        $('task'),
+        pearl.flying
+          ? '左右调整方向'
+          : pearl.height === peak
+            ? '跳跃 · 滑翔回滨江'
+            : pearl.height
+              ? '跳跃 · 蹬塔加速'
+              : pearl.finished
+                ? '再爬一次或乘船返程'
+                : '到塔前金圈互动',
+      )
+      return
+    }
     const done = news.trends.size
     push(
       $('goal'),
-      g.city.won ? '上海 · 自由探索' : done >= 2 ? '去外滩拍头版照' : '上海热搜  ' + done + ' / 2',
+      g.city.won ? '自由探索 · 去坐轮渡' : done >= 2 ? '去外滩拍头版照' : '上海热搜  ' + done + ' / 2',
     )
     push(
       $('task'),
-      (done >= 2 ? (g.city.won ? '点击查看地图' : '到江边举手') : '任选两项 · 点此看地图') +
+      (done >= 2 ? (g.city.won ? '金陵东路渡口上船' : '到江边举手') : '任选两项 · 点此看地图') +
         '  ♥ ' +
         news.likes,
     )

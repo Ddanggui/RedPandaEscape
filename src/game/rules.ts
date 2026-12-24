@@ -46,6 +46,11 @@ export const awards = {
   cover: '外滩封面王',
   bounce: '弹力车顶',
   snack: '空中开饭',
+  boat: '浦江小船长',
+  gull: '海鸥合影',
+  pearl: '明珠攀登者',
+  hoops: '三环全中',
+  pilot: '飞越陆家嘴',
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
@@ -66,6 +71,11 @@ export const hints: Record<Award, string> = {
   cover: '拍下外滩头版照',
   bounce: '在车顶弹起一次',
   snack: '掀飞小笼包后立刻在摊位前跳起',
+  boat: '乘东金线到东昌路渡口',
+  gull: '在轮渡甲板上举手',
+  pearl: '爬上东方明珠上球体',
+  hoops: '一次滑翔穿过三个金环',
+  pilot: '从东方明珠滑翔至滨江',
   fake: '装死骗过饲养员',
   combo: '连续捣蛋五次',
 }

@@ -35,9 +35,9 @@ export const spots = [
     z: 13,
     r: 3.8,
     short: '地铁',
-    name: '人民广场站',
+    name: '南京东路站',
     button: 'E',
-    action: '乘地铁去外滩',
+    action: '2号线去陆家嘴',
     title: '地铁来了位毛茸茸的乘客',
     copy: '站务员一路护送。车门关闭时，最后进车厢的是一条蓬松的条纹尾巴。',
     reply: '它坐了爱心专座，我觉得很合适。',
@@ -45,7 +45,6 @@ export const spots = [
   },
 ] as const
 export const bund = { x: 0, z: -43, r: 4.1, short: '外滩' }
-export const east = { x: 10, z: -39, r: 3.6, short: '返程' }
 export const near = (p: { x: number; z: number }, s: { x: number; z: number; r: number }) =>
   Math.hypot(p.x - s.x, p.z - s.z) < s.r
 export const buildings: Solid[] = []
@@ -69,7 +68,7 @@ for (const side of [-1, 1]) {
     obstacle(x, z, 0.85, 4, 0.85)
   }
 }
-for (const s of [spots[2], east]) obstacle(s.x, s.z - 2.35, 4.65, 3.75, 2.7)
+for (const s of [spots[2]]) obstacle(s.x, s.z - 2.35, 4.65, 3.75, 2.7)
 obstacle(-9, 8.65, 3.6, 2.65, 1.5)
 export const cityScenery = [...buildings.map((b) => ({ ...b, y: b.h / 2 })), ...obstacles]
 export const cityWalls: Solid[] = [
@@ -131,7 +130,6 @@ export function carX(time: number, car: (typeof traffic)[number]) {
 export function nextCity(p: { x: number; z: number }, done: Set<number>) {
   if (done.size >= 2) return bund
   const todo = spots.filter((_, i) => !done.has(i))
-  if (p.z < -32 && done.has(2)) return east
   const d = (s: (typeof spots)[number]) => Math.hypot(s.x - p.x, s.z - p.z)
   return todo.sort((a, b) => d(a) - d(b))[0]
 }

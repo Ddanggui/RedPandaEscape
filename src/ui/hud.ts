@@ -43,6 +43,7 @@ const guide = `<p>先离开小熊猫馆，到外园制造两条动物头条，�
  <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
  <p><b>外园任选两项</b>　长颈鹿旁按 Q 举手、火烈鸟湖里按 R 翻滚、熊猫竹林按 E 敲饭铃。往北到正门按 E 开闸，再冲出大门。点击左上角任务查看地图，N 打开园区快报。</p>
  <p><b>第三关 · 上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
+ <p><b>第四关 · 飞越陆家嘴</b>　外滩金陵东路渡口按 E 登船，途中按 Q 与海鸥合影。抵达东昌路渡口后向东方明珠跑，在金圈按 E 攀爬，空格加速。爬到上球体按空格滑翔，左右控制穿环。地铁 2 号线连接南京东路站和陆家嘴站。</p>
  <p>电脑用 WASD 移动、Shift 冲刺、空格跳跃，拖动画面转向，滚轮缩放。手机左手摇杆推到底冲刺，右手滑动转向。</p>
  <p>按住 R 蓄力，松开翻滚。左键或 X 扫尾，右键或 C 叼起、扔出。E 吃苹果恢复体力。Q 举手让游客拍照，也能吓愣饲养员。被追时按 F 装死，移动起身。</p>
  <p>连续撞击能加倍得分。关注度越高，饲养员追得越快。被捉后保留得分和钥匙。</p>`
@@ -81,13 +82,18 @@ export class Hud {
         '</h1>' +
         paper(g) +
         '<footer><button id="closePaper">' +
-        (g.end ? '再逃一次' : '继续游戏') +
+        (g.end ? (g.city?.east ? '再逃一次' : '坐轮渡去陆家嘴') : '继续游戏') +
         '</button>' +
-        (g.end ? '<button id="again">重玩市区</button><button id="explore">自由探索</button>' : '') +
+        (g.end
+          ? '<button id="again">' +
+            (g.city?.east ? '重玩第四关' : '重玩市区') +
+            '</button><button id="explore">自由探索</button>'
+          : '') +
         '</footer></section>'
-      get('closePaper').onclick = () => (g.end ? g.reset(true) : g.panel(''))
+      get('closePaper').onclick = () =>
+        g.end ? (g.city && !g.city.east ? g.city.sail() : g.reset(true)) : g.panel('')
       if (g.end) {
-        get('again').onclick = () => g.resumeCity()
+        get('again').onclick = () => (g.city?.east ? g.resumeFourth() : g.resumeCity())
         get('explore').onclick = () => {
           g.end = ''
           g.panel('')
@@ -116,7 +122,7 @@ export class Hud {
         ? guide
         : k === 'trophy'
           ? `<p>已解锁 ${g.data.awards.length} / ${Object.keys(awards).length}　·　最佳 ${g.data.best} 分</p><div class="list">${(Object.keys(awards) as Award[]).map((a) => '<div class="' + (g.data.awards.includes(a) ? 'won' : '') + '"><b>' + awards[a] + '</b><small>' + hints[a] + '</small></div>').join('')}</div><p>出馆记录　${g.data.routes.join(' · ') || '等待首次出馆'}</p>`
-          : `<p>${g.city ? '第三关 · 上海市区' : g.outside ? '第二关 · 上海野生动物园' : '第一关 · 小熊猫馆'}</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
+          : `<p>${g.city?.east ? '第四关 · 陆家嘴' : g.city ? '第三关 · 上海市区' : g.outside ? '第二关 · 上海野生动物园' : '第一关 · 小熊猫馆'}</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
     el.innerHTML = `<section><div class="logo">${panda}</div><h1>${title}</h1>${content}<footer><button id="resume">继续游戏</button>${k === 'pause' ? '<button id="guide">玩法</button><button id="restart">重新开始</button>' : ''}</footer></section>`
     if (k === 'pause' && !g.outside && g.unlocked) {
       const shortcut = document.createElement('button')
@@ -131,6 +137,10 @@ export class Hud {
         : g.data.awards.includes('free')
           ? '前往市区'
           : '试玩第三关'
+      const fourth = document.createElement('button')
+      fourth.textContent = g.city?.east ? '重玩第四关' : '试玩第四关'
+      fourth.onclick = () => g.resumeFourth()
+      el.querySelector('footer')!.appendChild(fourth)
       shortcut.onclick = () => g.resumeCity()
       el.querySelector('footer')!.appendChild(shortcut)
     }
@@ -194,6 +204,7 @@ export class Hud {
   tick() {
     const g = this.g
     this.modal()
+    document.body.classList.toggle('gliding', !!g.city?.pearl.flying)
     celebrate(g, cup)
     if (this.audio !== g.data.sound) {
       this.audio = g.data.sound

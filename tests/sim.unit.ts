@@ -25,6 +25,11 @@ vi.mock('../src/art/park', () => ({
     update() {}
   },
 }))
+vi.mock('../src/art/pudongView', () => ({
+  PudongView: class {
+    update() {}
+  },
+}))
 vi.mock('../src/art/cityView', () => ({
   CityView: class {
     update() {}
@@ -311,8 +316,12 @@ it('completes one continuous playthrough from a fresh exhibit', () => {
   expect(g.city!.ride, JSON.stringify(g.pos)).toBeGreaterThan(0)
   walk(327)
   expect(g.news.trends.size).toBe(2)
-  walk(80, 'ShiftLeft', 'KeyA')
-  walk(32, 'ShiftLeft', 'KeyW')
+  expect(g.city!.east).toBe(true)
+  tap('KeyE')
+  walk(320)
+  walk(74, 'ShiftLeft', 'KeyA')
+  walk(327, 'ShiftLeft', 'KeyW')
+  walk(288, 'KeyW')
   tap('KeyQ')
   expect(g.end, JSON.stringify(g.pos)).toBe('登上外滩头版')
   expect(g.news.latest.tag).toBe('特别版')
@@ -356,7 +365,8 @@ describe('Shanghai', () => {
     expect(g.city!.ride).toBe(left)
     g.panel('')
     ticks(300)
-    expect(g.pos.z).toBeCloseTo(-38.75)
+    expect(g.pos.z).toBeCloseTo(6.25)
+    expect(g.city?.east).toBe(true)
     tap('KeyE')
     ticks(330)
     expect(g.pos.z).toBeCloseTo(13.25)
@@ -376,5 +386,42 @@ describe('Shanghai', () => {
     expect(g.news.trends.size).toBe(0)
     expect(g.data.awards).toContain('bounce')
     expect(g.celebrations.length).toBeGreaterThan(0)
+  })
+})
+describe('River and tower', () => {
+  it('takes the ferry, climbs, glides and keeps records on the return ferry', () => {
+    g.resumeFourth()
+    ticks(80)
+    tap('KeyQ')
+    g.panel('pause')
+    const left = g.city!.ride
+    ticks(10)
+    expect(g.city!.ride).toBe(left)
+    g.panel('')
+    ticks(410)
+    expect(g.city!.east).toBe(true)
+    expect(g.news.seen.has('gull')).toBe(true)
+    ticks(330, ['ShiftLeft', 'KeyW'])
+    ticks(55, ['KeyW'])
+    tap('KeyE')
+    expect(g.city!.pearl.height, JSON.stringify(g.pos)).toBeGreaterThan(0)
+    ticks(550)
+    expect(g.pos.y).toBeCloseTo(36.43)
+    tap('Space')
+    ticks(117)
+    ticks(32, ['KeyA'])
+    ticks(110)
+    expect(g.end, JSON.stringify(g.pos)).toBe('飞越陆家嘴')
+    expect(g.city!.pearl.hits).toBe(3)
+    expect(g.data.awards).toContain('pilot')
+    const score = g.score
+    g.end = ''
+    place(0, 39)
+    tap('KeyE')
+    ticks(484)
+    expect(g.city!.east).toBe(false)
+    expect(g.score).toBe(score)
+    expect(g.pos.x).toBeCloseTo(10)
+    expect(g.news.seen.has('pilot')).toBe(true)
   })
 })

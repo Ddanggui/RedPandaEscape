@@ -61,7 +61,7 @@ export class Subway {
     }
     box(p, dark, 0, 3.76, 0.35, 6.21, 0.93, 0.14)
     bake(p)
-    for (const title of ['人民广场　→　外滩', '外滩　→　人民广场']) {
+    for (const title of ['2号线  南京东路 → 陆家嘴', '2号线  陆家嘴 → 南京东路']) {
       const l = group(this.root)
       sign(l, title, 0, 3.75, 0.45, 6, 0.83, '#fff', '#106657')
       this.labels.push(l)

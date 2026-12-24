@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { walls, garden } from './safari'
+import { eastWalls } from './pudong'
 import { cityWalls } from './city'
 import { blocks } from './layout'
 import { cfg, random } from './rules'
@@ -26,10 +27,17 @@ export class Physics {
     public scene: T.Scene,
     public outdoor = false,
     public city = false,
+    public pudong = false,
   ) {
     const w = this.world
     w.timestep = cfg.dt
-    for (const { x, y, z, w: width, h, d, tilt } of city ? cityWalls : outdoor ? walls : blocks)
+    for (const { x, y, z, w: width, h, d, tilt } of pudong
+      ? eastWalls
+      : city
+        ? cityWalls
+        : outdoor
+          ? walls
+          : blocks)
       w.createCollider(
         R.ColliderDesc.cuboid(width / 2, h / 2, d / 2)
           .setTranslation(x, y, z)
@@ -53,6 +61,18 @@ export class Physics {
     const add = (k: Kind, x: number, z: number, y = 0) => this.add(k, x, z, y)
     if (city) {
       this.gate.setEnabled(false)
+      if (pudong) {
+        for (const k of [-1, 1]) {
+          for (const z of [28, 16, -4, -25]) {
+            add('ball', 6 * k, z)
+            add('apple', 4 * k, z)
+            add('crate', 12 * k, z)
+            add('crate', 12 * k, z, 0.8)
+          }
+          for (let j = -3; j <= 3; j++) add('cone', k * 6 + j * 0.84, 20)
+        }
+        return
+      }
       for (const z of [37, 16, 1, -14, -37]) {
         add('apple', -4, z)
         add('ball', 4, z)

@@ -177,3 +177,38 @@
     background: #f9ebc4;
   }
 }
+.sailing #mapbox,
+.sailing #stick,
+.sailing #tips,
+.sailing nav button:not([data-key='KeyQ']),
+.sailing #combo {
+  display: none;
+}
+.sailing #prompt {
+  bottom: 5%;
+  left: calc(50% - 43px);
+}
+.sailing #prize,
+.gliding #prize,
+.gliding #dispatch,
+.gliding #tips,
+.gliding nav,
+.gliding #combo,
+.gliding #prompt {
+  display: none;
+}
+.sailing nav {
+  left: calc(50% + 132px);
+  right: auto;
+  bottom: 5%;
+  transform: translateX(-50%);
+  display: flex;
+  width: auto;
+  height: auto;
+}
+.sailing nav button[data-key='KeyQ'] {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

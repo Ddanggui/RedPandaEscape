@@ -1,8 +1,11 @@
 import type { Game } from '../game/game'
-import { spots, bund, east, streets, buildings, traffic, carX, walkSignal } from '../game/city'
+import { spots, bund, streets, buildings, traffic, carX, walkSignal } from '../game/city'
+import { pier, dock, tower, metro, skyline } from '../game/pudong'
 import './city.css'
 
 export function cityGuide(g: Game) {
+  if (g.city?.east)
+    return '<canvas id="bigMap" width="580" height="580"></canvas><div class="routes"><b>★ 东方明珠</b>　塔脚按 E 攀爬，空格加速。到上球体再跳，左右移动穿过金环。<br><b>M 陆家嘴站</b>　2号线到南京东路。<br><b>船 东昌路渡口</b>　乘东金线返回外滩。</div>'
   return (
     '<canvas id="bigMap" width="580" height="580"></canvas><div class="routes">' +
     spots
@@ -19,7 +22,7 @@ export function cityGuide(g: Game) {
           '</div>',
       )
       .join('') +
-    '</div><p>任选两项登上热搜，再到北边外滩按 Q 举手。蓝色 M 是返程站，地铁可以往返。红绿灯指示过街时机。</p>'
+    '</div><p>任选两项后在外滩按 Q 拍头版。金陵东路渡口可乘船到东昌路，2号线也可往返两岸。</p>'
   )
 }
 export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
@@ -37,16 +40,22 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
     c.fillRect(x - w / 2, z - h / 2, w, h)
   }
   rect(0, 0, 74, 94, '#ffe3ac')
-  rect(0, -60, 170, 26, '#53c1dc')
-  for (const b of buildings) rect(b.x, b.z, b.w, b.d, '#bf7152')
-  streets.forEach((z, i) => {
-    rect(0, z, 76, 8.6, '#747f94')
-    for (let j = -3; j <= 3; j++) rect(0, z + j, 6, 0.53, '#fffbdd')
-    rect(-6, z, 2.5, 5, walkSignal(time, i) ? '#0acd75' : '#ff382d')
-  })
-  for (const car of traffic) {
-    const x = carX(time, car)
-    if (Math.abs(x) < 37) rect(x, car.z, car.bus ? 6 : 3, 1.8, car.bus ? '#09ced9' : '#ffc22e')
+  if (g.city?.east) {
+    rect(0, 56, 166, 26, '#53c1dc')
+    rect(0, 12, 9, 60, '#fff6db')
+    for (const b of skyline) rect(b.x, b.z, b.w, b.d, '#6196ad')
+  } else {
+    rect(0, -60, 170, 26, '#53c1dc')
+    for (const b of buildings) rect(b.x, b.z, b.w, b.d, '#bf7152')
+    streets.forEach((z, i) => {
+      rect(0, z, 76, 8.6, '#747f94')
+      for (let j = -3; j <= 3; j++) rect(0, z + j, 6, 0.53, '#fffbdd')
+      rect(-6, z, 2.5, 5, walkSignal(time, i) ? '#0acd75' : '#ff382d')
+    })
+    for (const car of traffic) {
+      const x = carX(time, car)
+      if (Math.abs(x) < 37) rect(x, car.z, car.bus ? 6 : 3, 1.8, car.bus ? '#09ced9' : '#ffc22e')
+    }
   }
   const label = (x: number, z: number, txt: string, bg = '') => {
     c.save()
@@ -66,18 +75,30 @@ export function cityMap(c: CanvasRenderingContext2D, g: Game, large = false) {
     c.fillText(txt, 0, 0)
     c.restore()
   }
-  spots.forEach((s, i) => {
-    label(
-      s.x,
-      s.z,
-      g.news.trends.has(i) ? '✓' : String(i + 1),
-      g.news.trends.has(i) ? '#0c7654' : '#b23329',
-    )
-    if (large) label(s.x + (i === 0 ? 0 : i === 1 ? -9 : 10), s.z + 5.8, s.name)
-  })
-  label(east.x, east.z, 'M', '#1564a8')
-  label(bund.x, bund.z, '★', '#af381f')
-  if (large) label(0, -52, '北 · 外滩观景台')
+  if (g.city?.east) {
+    for (const [s, k] of [
+      [tower, '★'],
+      [dock, '船'],
+      [metro, 'M'],
+    ] as const) {
+      label(s.x, s.z, k, k === '★' ? '#cf2455' : '#1564a8')
+      if (large) label(s.x, s.z - 6.6, s.short)
+    }
+    if (large) label(0, 50, '黄浦江')
+  } else {
+    spots.forEach((s, i) => {
+      label(
+        s.x,
+        s.z,
+        g.news.trends.has(i) ? '✓' : String(i + 1),
+        g.news.trends.has(i) ? '#0c7654' : '#b23329',
+      )
+      if (large) label(s.x + (i === 0 ? 0 : i === 1 ? -9 : 10), s.z + 5.8, s.name)
+    })
+    label(pier.x, pier.z, '船', '#1564a8')
+    label(bund.x, bund.z, '★', '#af381f')
+    if (large) label(0, -52, '外滩观景台 · 金陵东路渡口')
+  }
   c.translate(g.pos.x, g.pos.z)
   c.rotate(-g.facing)
   const r = large ? 3.3 : 6

@@ -1,3 +1,4 @@
+import { commuters, eastBlocked } from './pudong'
 import { pedestrians, pedestrianBlocked } from './city'
 import { Person } from '../art/person'
 import { angle, clamp, wet } from './rules'
@@ -44,6 +45,7 @@ export class Citizen {
     public i: number,
     public outdoor = false,
     public city = false,
+    public pudong = false,
   ) {
     this.keeper = city ? false : outdoor ? i < 3 : i === 0
     this.model = new Person(
@@ -61,7 +63,7 @@ export class Citizen {
       ][i % 9],
       i,
     )
-    const h = city ? pedestrians[i] : outdoor ? zooHomes[i] : homes[i]
+    const h = pudong ? commuters[i] : city ? pedestrians[i] : outdoor ? zooHomes[i] : homes[i]
     this.home = new T.Vector3(h[0], 0, h[1])
     this.pos = this.model.root.position
     this.pos.copy(this.home)
@@ -124,14 +126,27 @@ export class Citizen {
     if (active && d < 0.87 && d > 0.001 && p.y < 1.55) {
       const x = p.x + ((r.x - p.x) * 0.875) / d,
         z = p.z + ((r.z - p.z) * 0.875) / d
-      if (this.city ? !pedestrianBlocked(x, z) : !blocked(x, z, this.outdoor)) r.set(x, 0, z)
+      if (
+        this.pudong
+          ? !eastBlocked(x, z)
+          : this.city
+            ? !pedestrianBlocked(x, z)
+            : !blocked(x, z, this.outdoor)
+      )
+        r.set(x, 0, z)
     }
     if (this.state === 'chase' && d <= 0.91) speed = 0
     if (speed > 0) {
       for (const offset of [0, 0.52, -0.52, 1, -1, 1.58, -1.58, 2.2, -2.2]) {
         const x = r.x + Math.sin(yaw + offset) * dt * speed,
           z = r.z + Math.cos(yaw + offset) * dt * speed
-        if (this.city ? !pedestrianBlocked(x, z) : !blocked(x, z, this.outdoor)) {
+        if (
+          this.pudong
+            ? !eastBlocked(x, z)
+            : this.city
+              ? !pedestrianBlocked(x, z)
+              : !blocked(x, z, this.outdoor)
+        ) {
           r.set(x, 0, z)
           moved = true
           break
@@ -145,5 +160,7 @@ export class Citizen {
     return this.state === 'chase' && d < 0.96 && p.y < 1.24
   }
 }
-export const crowd = (s: T.Scene, outdoor = false, city = false) =>
-  (city ? pedestrians : outdoor ? zooHomes : homes).map((_, i) => new Citizen(s, i, outdoor, city))
+export const crowd = (s: T.Scene, outdoor = false, city = false, pudong = false) =>
+  (pudong ? commuters : city ? pedestrians : outdoor ? zooHomes : homes).map(
+    (_, i) => new Citizen(s, i, outdoor, city, pudong),
+  )
