@@ -21,6 +21,20 @@ export class Gazette {
   live = 0
   pending: { story: Article; delay: number }[] = []
   clock = 0
+  special?: Article
+  private readyAt = 0
+  private fireworksCovered = false
+  // A feature can only open once its in-world photograph has been taken.
+  captured(story: Article) {
+    const sky = /^sky[0-3]$/.test(story.id)
+    if (!['escape-city', 'cover', 'pilot'].includes(story.id) && (!sky || this.fireworksCovered)) return
+    if (sky) this.fireworksCovered = true
+    this.special = story
+    this.readyAt = this.clock + 0.8
+  }
+  canShow(fireworks: number) {
+    return !!this.special && this.clock >= this.readyAt && !fireworks
+  }
   route = ''
   get ready() {
     return this.featured.size >= 2
@@ -71,23 +85,23 @@ export class Gazette {
   next(p: { x: number; z: number }) {
     return landmarks.filter((_, i) => !this.featured.has(i)).sort((a, b) => dist(p, a) - dist(p, b))[0]
   }
-  shanghai() {
+  shanghai(escaped = false) {
     this.pending = []
-    if (!this.route) {
+    if (!escaped) {
       this.post(
         'shanghai',
         '沪上',
-        '第三关 · 小熊猫现身上海步行街',
-        '街拍、小笼包、搭地铁任选两项上热搜，再到外滩举手拍头版照。',
+        '小熊猫现身上海步行街',
+        '上海自由行开始啦！去地铁口选站，或按 M 探索全城。',
         0.15,
       )
       return
     }
     this.post(
-      'shanghai',
+      'escape-city',
       '沪上',
       '小熊猫跑出上海野生动物园，现身步行街',
-      '本报开启同城追踪！街拍、小笼包、搭地铁任选两项上热搜，再到外滩举手拍头版照。',
+      '本报开启同城追踪！上海自由行开始啦！去地铁口选站，或按 M 探索全城。',
       0.15,
     )
   }

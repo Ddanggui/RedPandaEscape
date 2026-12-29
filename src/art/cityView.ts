@@ -1,3 +1,4 @@
+import { flying, loose } from '../game/impacts'
 import * as T from 'three'
 import { districtLights } from './architecture'
 import { Crossing, wharf, bundFront } from './river'
@@ -35,7 +36,7 @@ export class CityView {
       const a = car(street, v.bus, i)
       a.rotation.y = v.dir > 0 ? 0 : Math.PI
       a.position.z = v.z
-      return a
+      return loose(a, i)
     })
     this.markers = [...spots, bund].map((l, i) => {
       const m = group(street, l.x, 0, l.z)
@@ -123,7 +124,12 @@ export class CityView {
       }
     })
     this.vehicles.forEach((v, i) => {
+      if (flying(g.scene, i)) {
+        v.visible = true
+        return
+      }
       const entry = traffic[i]
+      v.position.z = entry.z
       v.position.x = carX(t, entry)
       const dx = cam.position.x - p.x,
         dz = cam.position.z - p.z

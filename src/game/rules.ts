@@ -1,3 +1,4 @@
+import { restoreStash, type Stash } from './catalog'
 export const cfg = {
   dt: 1 / 60,
   walk: 4.3,
@@ -27,6 +28,16 @@ export function exitAt(x: number, z: number, open: boolean) {
   return ''
 }
 export const awards = {
+  goldenPaws: '接住秋天',
+  windReader: '风铃小耳朵',
+  catnap: '午睡搭子',
+  teaRunner: '趁热吃',
+  pitchPot: '百步穿壶',
+  fishLight: '借尾生风',
+  carpNight: '一夜鱼龙舞',
+  twinTails: '双尾灯会',
+  constellation: '集星旅行家',
+  spark: '把爪印留给夜空',
   neighbor: '上海好邻居',
   gift: '双倍熊猫',
   walker: '上海街溜子',
@@ -58,6 +69,16 @@ export const awards = {
 }
 export type Award = keyof typeof awards
 export const hints: Record<Award, string> = {
+  goldenPaws: '静安公园接住四片银杏叶',
+  windReader: '在内院按亮灯顺序扫过三盏风铃',
+  catnap: '在静安茶铺橘猫旁按 F 装睡两秒',
+  teaRunner: '把南翔小笼送过九曲桥',
+  pitchPot: '在豫园投壶五箭中三箭',
+  fishLight: '用尾巴点亮园中三盏鱼灯',
+  carpNight: '完成三项趣事后在九曲桥广场按 Q',
+  twinTails: '集齐三件静安趣事后，在山门前按 Q 举爪',
+  constellation: '飞车三环举爪、茶杯六圈、点亮三盏星灯',
+  spark: '在迪滋尼星愿钟楼放烟花',
   neighbor: '同一局完成四件街坊委托',
   gift: '在纪念品店戴上熊猫帽',
   walker: '在三个漫游点互动',
@@ -87,16 +108,31 @@ export const hints: Record<Award, string> = {
   fake: '装死骗过饲养员',
   combo: '连续捣蛋五次',
 }
-export type Save = { best: number; awards: Award[]; routes: string[]; sound: boolean }
+export type Save = {
+  stash: Stash
+  best: number
+  awards: Award[]
+  routes: string[]
+  sound: boolean
+  musicVolume: number
+  effectVolume: number
+}
+const defaults = { musicVolume: 32, effectVolume: 72 }
 const slot = 'panda.park.v1'
 export function read(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(slot) || 'null')
-    if (s && Array.isArray(s.routes) && Array.isArray(s.awards)) return s
+    if (s && Array.isArray(s.routes) && Array.isArray(s.awards)) {
+      for (const key of ['musicVolume', 'effectVolume'] as const)
+        s[key] = Number.isFinite(s[key]) ? clamp(s[key], 0, 100) : defaults[key]
+      s.sound = s.sound !== false
+      s.stash = restoreStash(s.stash, s.best)
+      return s
+    }
   } catch {
     /* private mode */
   }
-  return { best: 0, awards: [], routes: [], sound: true }
+  return { stash: restoreStash(), best: 0, awards: [], routes: [], sound: true, ...defaults }
 }
 export function save(s: Save) {
   try {

@@ -1,3 +1,8 @@
+import { yuWalls, yuFloor, rails } from './yuyuan'
+import { bindProp } from './impacts'
+import type { District } from './roam'
+import { templeWalls, templeFloor } from './jingan'
+import { fairWalls, fairFloor } from './fair'
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
 import { walls, garden } from './safari'
@@ -27,21 +32,34 @@ export class Physics {
     public scene: T.Scene,
     public outdoor = false,
     public city = false,
-    public pudong = false,
+    public district: District = 'west',
   ) {
+    const fair = district === 'fair',
+      pudong = district === 'east'
     const w = this.world
     w.timestep = cfg.dt
-    for (const { x, y, z, w: width, h, d, tilt } of pudong
-      ? eastWalls
-      : city
-        ? cityWalls
-        : outdoor
-          ? walls
-          : blocks)
-      w.createCollider(
-        R.ColliderDesc.cuboid(width / 2, h / 2, d / 2)
-          .setTranslation(x, y, z)
-          .setRotation(new T.Quaternion().setFromAxisAngle(up, tilt || 0)),
+    for (const { x, y, z, w: width, h, d, tilt } of district === 'yu'
+      ? [yuFloor, ...yuWalls, ...rails]
+      : district === 'jing'
+        ? [templeFloor, ...templeWalls]
+        : fair
+          ? [fairFloor, ...fairWalls]
+          : pudong
+            ? eastWalls
+            : city
+              ? cityWalls
+              : outdoor
+                ? walls
+                : blocks)
+      bindProp(
+        scene,
+        x,
+        z,
+        w.createCollider(
+          R.ColliderDesc.cuboid(width / 2, h / 2, d / 2)
+            .setTranslation(x, y, z)
+            .setRotation(new T.Quaternion().setFromAxisAngle(up, tilt || 0)),
+        ),
       )
     this.gate = w.createCollider(
       outdoor
@@ -61,6 +79,32 @@ export class Physics {
     const add = (k: Kind, x: number, z: number, y = 0) => this.add(k, x, z, y)
     if (city) {
       this.gate.setEnabled(false)
+      if (district === 'yu') {
+        for (const x of [-19, 6, 19, 34]) {
+          add('apple', x, 23 + (x === 34 ? 11 : 0))
+          add('ball', x, 39)
+        }
+        return
+      }
+      if (district === 'jing') {
+        for (const k of [-1, 1])
+          for (const z of [28, 14, -9, -21]) {
+            add('apple', k * 7, z)
+            add('ball', k * 10, z)
+            if (z > 0) add('cone', k * 11, z)
+          }
+        return
+      }
+      if (fair) {
+        for (const k of [-1, 1])
+          for (const z of [26, 15, 0, -11]) {
+            add('ball', k * 7, z)
+            add('apple', k * 5, z + 1)
+            add('crate', k * 8, z)
+            add('cone', k * 6, z - 1)
+          }
+        return
+      }
       if (pudong) {
         for (const k of [-1, 1]) {
           for (const z of [28, 16, -4, -25]) {
@@ -243,8 +287,8 @@ export class Physics {
       const a = it.body.translation()
       if (
         a.y < -3 ||
-        Math.abs(a.x) > (this.pudong ? 37 : this.city ? 97 : this.outdoor ? 42 : 17.6) ||
-        Math.abs(a.z) > (this.pudong ? 47 : this.city ? 95 : this.outdoor ? 46 : 16.3)
+        Math.abs(a.x) > (this.district === 'east' ? 37 : this.city ? 97 : this.outdoor ? 42 : 17.6) ||
+        Math.abs(a.z) > (this.district === 'east' ? 47 : this.city ? 95 : this.outdoor ? 46 : 16.3)
       ) {
         this.reset(it)
         continue

@@ -1,0 +1,115 @@
+#modal:has(#station) {
+  place-items: center end;
+  padding: 4vw;
+  backdrop-filter: none;
+  background: linear-gradient(95deg, transparent 30%, #11264177);
+}
+#modal #station {
+  background: #f8fbf9;
+  color: #183447;
+  text-align: left;
+  max-width: 360px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 16px 60px #11243d70;
+  padding: 0 18px 18px;
+}
+#station header {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #146448;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 12px 0;
+}
+#station #exitMetro {
+  width: 32px;
+  height: 32px;
+  box-shadow: none;
+  background: #e1ede9;
+  border: none;
+  border-radius: 50%;
+  font-size: 22px;
+}
+#modal #station p {
+  margin: 0 0 8px;
+  color: #586a73;
+}
+#station [data-stop] {
+  display: flex;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 10px 12px;
+  background: white;
+  border: 1px solid #c9dce0;
+  box-shadow: 0 3px #dfebed;
+  border-radius: 12px;
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: #163448;
+}
+#station [data-stop]:hover,
+#station [data-stop]:focus-visible {
+  background: #e1f7ed;
+  border-color: #13906b;
+}
+#station i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #13805c;
+  color: white;
+}
+#station i[data-line='14'] {
+  background: #767432;
+}
+#station i[data-line='10'] {
+  background: #8563a2;
+}
+#station i[data-line='11'] {
+  background: #8e2d49;
+}
+#station [data-stop] span {
+  flex: 1;
+}
+#modal #station small {
+  display: block;
+  color: #637984;
+  font-size: 12px;
+  font-weight: 600;
+}
+#station div {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6a3846;
+  font-weight: 700;
+  margin-top: 14px;
+}
+#hud:has(#modal:not([hidden]) #station) > :not(#modal) {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 1/1) {
+  #modal:has(#station) {
+    place-items: end center;
+    background: linear-gradient(transparent 35%, #11264177);
+  }
+  #modal #station {
+    max-height: 62dvh;
+    width: 100%;
+  }
+  #station header {
+    padding: 7px 0;
+  }
+  #station [data-stop] {
+    padding: 7px 12px;
+  }
+}

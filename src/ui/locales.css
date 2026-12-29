@@ -1,0 +1,170 @@
+html:not(:lang(zh)) #modal svg text {
+  font-size: 11px;
+}
+html:not(:lang(zh)) #modal svg text[x='31'] {
+  text-anchor: start;
+}
+html:not(:lang(zh)) #modal svg text[x='429'] {
+  text-anchor: end;
+}
+#modal .panel-pause {
+  width: min(96vw, 485px);
+  padding-top: 16px;
+}
+#modal .panel-pause .logo {
+  display: none;
+}
+#modal .extras,
+#modal .extras label,
+#modal #share,
+#starRepo,
+.shareFallback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#modal .extras label {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  background: white;
+  padding: 7px 10px;
+  border-radius: 14px;
+}
+#language {
+  color: inherit;
+  background: transparent;
+  font: 700 14px system-ui;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+  border: none;
+}
+#modal #share {
+  font-size: 14px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: #7bf0d1;
+  justify-content: center;
+}
+#starRepo {
+  color: var(--ink);
+  background: #fff0b2;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.32;
+  text-align: left;
+  border-radius: 18px;
+  padding: 4px 10px 4px 5px;
+  margin: 12px 0;
+  font-weight: 700;
+}
+#starRepo svg {
+  width: 50px;
+  flex: none;
+  rotate: -8deg;
+  transition: transform 0.2s;
+}
+#starRepo:hover svg {
+  transform: rotate(14deg) scale(1.15);
+}
+#starRepo b {
+  border-radius: 10px;
+  padding: 6px 9px;
+  margin-left: auto;
+  background: var(--ink);
+  color: #ffdc58;
+  white-space: nowrap;
+}
+#modal .shareFallback {
+  font: 700 12px system-ui;
+  flex: 1 0 100%;
+  margin: 8px auto;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: center;
+}
+#modal .shareFallback input {
+  min-width: 65px;
+  flex: 1;
+  border: 1px solid #999;
+  border-radius: 8px;
+  padding: 7px;
+  user-select: text;
+}
+#modal .shareFallback button,
+#modal .shareFallback a {
+  font: 700 12px system-ui;
+  padding: 5px 7px;
+  border-radius: 10px;
+}
+#vault .rates {
+  display: flex;
+  gap: 3px 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  color: var(--ink);
+  font-weight: 800;
+}
+#vault .rates span {
+  white-space: nowrap;
+}
+html:not(:lang(zh)) #hud nav button {
+  font-size: 12px;
+  padding-inline: 7px;
+}
+html:not(:lang(zh)) #modal #vault .filters {
+  flex-wrap: wrap;
+}
+html:not(:lang(zh)) #modal #vault .tile b {
+  white-space: normal;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+html:not(:lang(zh)) #modal .panel-pause footer button {
+  font-size: 13px;
+}
+html:not(:lang(zh)) #hud #mission {
+  font-size: 13px;
+}
+html:not(:lang(zh)) #modal .list > div {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px), (pointer: coarse) {
+  html:not(:lang(zh)) #hud nav button {
+    font-size: 10px;
+    line-height: 1.05;
+    padding: 2px;
+    overflow-wrap: anywhere;
+  }
+  html:not(:lang(zh)) #hud #mission :is(b, span) {
+    font-size: 12px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  html:not(:lang(zh)) #hud #mission {
+    max-width: 53vw;
+  }
+  html:not(:lang(zh)) #modal #vault .filters button {
+    font-size: 11px;
+  }
+  html:not(:lang(zh)) #hud :is(#world, #press, #jobs) {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #modal #share {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #starRepo {
+    font-size: 12px;
+  }
+  #modal .pressPage footer {
+    gap: 5px;
+  }
+  #modal .pressPage footer button {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

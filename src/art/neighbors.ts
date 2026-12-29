@@ -50,21 +50,34 @@ export class Neighbors {
     const story = g.roam.stories
     this.contacts.forEach(({ npc, label }, i) => {
       const root = npc.root
-      root.visible = !!g.city && !g.city.ride && g.city.east === (i === 3)
+      root.visible = !!g.city && !g.city.ride && g.city.district === (i === 3 ? 'east' : 'west')
       if (!root.visible) return
       if (root.parent !== g.scene) g.scene.add(root)
+      const a = story.toss[i],
+        u = 1 - a.t / 1.25
+      const offset = a.t ? Math.sin(Math.PI * u) : 0
+      root.position.set(jobs[i].x + 4 * offset * a.dx, 16 * u * (1 - u), jobs[i].z + 4 * offset * a.dz)
+      root.rotation.z = a.t ? u * 2 * Math.PI : 0
       const x = g.pos.x - root.position.x,
         z = g.pos.z - root.position.z,
         d = Math.hypot(x, z)
       root.rotation.y = Math.atan2(x, z)
       const t = g.time
-      label.visible = !story.progress[i] && d < 15
+      label.visible = !a.t && !story.progress[i] && d < 15
       label.position.y = 2.63 + 0.08 * Math.sin(t * 3)
       label.rotation.y = g.input.yaw - root.rotation.y
       npc.pose(
         t,
         false,
-        d < 7 ? (i === 0 && g.show ? 'photo' : story.progress[i] < 0 ? 'cheer' : 'wave') : 'look',
+        a.t
+          ? 'run'
+          : d < 7
+            ? i === 0 && g.show
+              ? 'photo'
+              : story.progress[i] < 0
+                ? 'cheer'
+                : 'wave'
+            : 'look',
       )
     })
     const ring = story.nextRing

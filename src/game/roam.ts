@@ -2,10 +2,25 @@ import { Stories } from './stories'
 import type { Game } from './game'
 import type { CityRun } from './cityRun'
 import type { Solid } from './layout'
-export type Area = 'den' | 'zoo' | 'west' | 'east'
-export const areas = { den: '小熊猫馆', zoo: '野生动物园', west: '浦西', east: '陆家嘴' }
+export type District = 'west' | 'east' | 'fair' | 'jing' | 'yu'
+export type Area = 'den' | 'zoo' | District
+export const areas = {
+  yu: '豫园',
+  jing: '静安寺',
+  fair: '迪滋尼乐园',
+  den: '小熊猫馆',
+  zoo: '野生动物园',
+  west: '浦西',
+  east: '陆家嘴',
+}
 type Destination = { area: Area; name: string; detail: string; x: number; z: number; yaw: number }
 export const destinations: Record<string, Destination> = {
+  yuyuan: { area: 'yu', name: '豫园', detail: '九曲桥 · 湖心亭 · 鱼灯', x: -3, z: 28, yaw: 0 },
+  jingan: { area: 'jing', name: '静安寺', detail: '银杏 · 风铃 · 橘猫', x: 0, z: 30.7, yaw: 0 },
+  dizney: { area: 'fair', name: '迪滋尼乐园', detail: '云梢飞车 · 星愿烟花', x: 0, z: 31, yaw: 0 },
+  wheel: { area: 'fair', name: '云朵摩天轮', detail: '花园合影', x: -48, z: 5, yaw: 0 },
+  sail: { area: 'fair', name: '风帆湾', detail: '栈桥合影', x: 43, z: 5, yaw: 0 },
+  subway: { area: 'west', name: '南京东路站', detail: '地铁选站 · 去乐园', x: 9, z: 14, yaw: 0 },
   road: { area: 'west', name: '南京东路', detail: '商店街 · 街拍', x: 0, z: 40, yaw: 0 },
   mart: { area: 'west', name: '橙子便利店', detail: '冰汽水加速', x: 9, z: 37, yaw: -Math.PI / 2 },
   bakery: { area: 'west', name: '海派面包房', detail: '弹力蝴蝶酥', x: -9, z: 37, yaw: Math.PI / 2 },
@@ -98,7 +113,7 @@ export class Roam {
     this.stories = new Stories(g)
   }
   get area(): Area {
-    return this.g.indoor ? 'den' : this.g.outside ? 'zoo' : this.g.city!.east ? 'east' : 'west'
+    return this.g.city?.district ?? (this.g.outside ? 'zoo' : 'den')
   }
   get count() {
     return activities.filter(([id]) => this.g.news.seen.has('visit-' + id)).length

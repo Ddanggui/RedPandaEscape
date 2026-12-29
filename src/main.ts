@@ -1,3 +1,6 @@
+import { t } from './ui/locale'
+import { Treasures } from './art/treasures'
+import { installAudio } from './audio/effects'
 import licenses from '../THIRD-PARTY.txt?raw'
 import R from '@dimforge/rapier3d-compat'
 import * as T from 'three'
@@ -15,10 +18,12 @@ async function boot() {
   document.body.appendChild(document.createComment(licenses))
   await R.init()
   mount()
+  const treasures = new Treasures()
   const reporter = new Reporter(),
     daylight = new Daylight()
   const game = new Game(canvas),
     hud = new Hud(game)
+  const updateAudio = installAudio(game)
   const resize = () => {
     const { innerWidth: w, innerHeight: h } = window
     renderer.setPixelRatio(Math.min(devicePixelRatio, w < 800 ? 1.45 : 1.65))
@@ -31,7 +36,7 @@ async function boot() {
   addEventListener('resize', resize)
   addEventListener('blur', () => {
     game.input.reset()
-    if (game.started && !game.menu && !game.end) game.panel('pause')
+    if (game.started && !game.menu) game.panel('pause')
   })
   let then = performance.now(),
     acc = cfg.dt
@@ -43,18 +48,25 @@ async function boot() {
       game.step()
       acc -= cfg.dt
     }
-    if (!game.menu && (!game.end || game.news.pending.length > 0)) {
+    if (game.menu === 'metro') game.cityView!.subway.showPlatform(game, renderer)
+    else if (!game.menu) {
       game.draw(dt)
+      treasures.update(game)
       daylight.update(game)
       setClocks(game.scene, game.roam.stories.hour)
+      reporter.glide(game, renderer)
       const queue = game.news.pending
       for (let i = queue.length - 1; i >= 0; i--) {
         if (queue[i].delay > 0) continue
         const [{ story }] = queue.splice(i, 1)
-        reporter.shoot(game, renderer, story)
+        if (!story.photo) reporter.shoot(game, renderer, story)
+        game.news.captured(story)
       }
       renderer.render(game.scene, game.camera)
+      if (!game.city?.busy && game.news.canShow(game.city?.fair ? game.city.festival.fireworks : 0))
+        game.panel('special')
     }
+    updateAudio()
     hud.tick()
     requestAnimationFrame(frame)
   }
@@ -63,5 +75,5 @@ async function boot() {
 }
 boot().catch((e) => {
   console.error(e)
-  document.getElementById('load')!.textContent = '无法初始化 3D 场景，请用支持 WebGL 2 的浏览器打开。'
+  document.getElementById('load')!.textContent = t('无法初始化 3D 场景，请用支持 WebGL 2 的浏览器打开。')
 })

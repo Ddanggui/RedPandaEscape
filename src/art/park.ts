@@ -1,3 +1,4 @@
+import { loose } from '../game/impacts'
 import * as T from 'three'
 import { ball, blob, box, group, rod, sign, tube, bake, texture, put, type Parent } from './shapes'
 import { cfg, random, wet } from '../game/rules'
@@ -247,8 +248,11 @@ export class Park {
       [10, 8],
       [-6.8, 9.8],
       [11, -3.8],
-    ])
-      tree(b, x, z, 5.8)
+    ]) {
+      const p = group(s, x, 0, z)
+      tree(p, 0, 0, 5.8)
+      loose(bake(p), -1, true)
+    }
     tree(b, -10, 2, 6.97, true)
     sign(s, '↑  攀 爬 树', -10, 1.8, 2.57, 1.82, 0.54)
     flags(b, -10, 2, -3.8, -12, 4.38)
@@ -357,8 +361,10 @@ export class Park {
     for (const k of [-1, 1])
       rod(b, bark, [8 + k * 1.83, 0.07, -4.12], [8 + k * 1.83, 2.05, -9.48], 0.113)
     sign(s, '↑  飞 跃  ↑', 8, 2.53, -11.75, 2.65, 0.72, '#643324', '#ffd464')
-    for (let i = 0; i < 3; i++) box(b, honey, -4.65, 0.63, 3.03 + i * 0.27, 2.7, 0.12, 0.24)
-    for (const k of [-1, 1]) box(b, bark, -4.65 + k, 0.31, 3.3, 0.18, 0.62, 0.69)
+    const bench = group(s, -4.65, 0, 3.3)
+    for (let i = -1; i <= 1; i++) box(bench, honey, 0, 0.63, i * 0.27, 2.7, 0.12, 0.24)
+    for (const k of [-1, 1]) box(bench, bark, k, 0.31, 0, 0.18, 0.62, 0.69)
+    loose(bake(bench), -1, true)
     // ground foliage
     for (let i = 0; i < 460; i++) {
       const x = rng() * 25 - 12.5,

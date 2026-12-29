@@ -51,6 +51,24 @@ export const jobs = [
 ]
 export class Stories {
   progress = [0, 0, 0, 0]
+  toss = jobs.map(() => ({ t: 0, dx: 0, dz: 0 }))
+  strike() {
+    const g = this.g
+    if (!(g.roll || g.spin) || g.pos.y > 2) return
+    this.toss.forEach((a, i) => {
+      const j = jobs[i],
+        x = j.x - g.pos.x,
+        z = j.z - g.pos.z,
+        d = Math.hypot(x, z)
+      if (a.t || !this.local(i) || d > (g.spin ? 2.55 : 1.48)) return
+      a.t = 1.25
+      a.dx = d ? x / d : 1
+      a.dz = d ? z / d : 0
+      g.add(20, 4)
+      g.burst(g.pos)
+      g.ding('bonk')
+    })
+  }
   tracked = -1
   timer = 0
   constructor(private g: Game) {}
@@ -92,7 +110,7 @@ export class Stories {
       p = this.g.pos
     return (
       !!this.g.city &&
-      this.g.city.east === (i === 3) &&
+      this.g.city.district === (i === 3 ? 'east' : 'west') &&
       Math.hypot(p.x - j.x, p.z - j.z) < 3.25 &&
       p.y < 2
     )
@@ -100,7 +118,7 @@ export class Stories {
   talk() {
     const g = this.g
     if (!g.city || g.dead || g.roll) return false
-    const i = jobs.findIndex((_, k) => this.local(k) && !this.progress[k])
+    const i = jobs.findIndex((_, k) => !this.toss[k].t && this.local(k) && !this.progress[k])
     if (i < 0) return false
     const j = jobs[i]
     g.context = 'E · ' + j.person + '「' + j.name + '」'
@@ -115,7 +133,7 @@ export class Stories {
     const g = this.g,
       p = g.pos,
       step = this.progress[0]
-    if (step < 1 || !g.city || g.city.east || p.y > 2) return
+    if (step < 1 || !g.city || g.city.district !== 'west' || p.y > 2) return
     if ((step === 1 ? Math.hypot(p.x, p.z + 42) : Math.hypot(p.x + 64, p.z + 30)) > 6.6) return
     if (!this.night) {
       g.notify('等到夜晚再拍，点时钟切换时段', 2)
@@ -142,6 +160,7 @@ export class Stories {
     if (id === 'aquarium' && this.progress[3] === 2) this.complete(3)
   }
   tick(dt: number) {
+    this.toss.forEach((a) => (a.t = Math.max(0, a.t - dt)))
     if (this.g.started) this.hour = (this.hour + dt / 20) % 24
     if (this.timer) {
       this.timer = Math.max(0, this.timer - dt)

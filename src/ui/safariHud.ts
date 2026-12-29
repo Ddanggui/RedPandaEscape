@@ -1,3 +1,5 @@
+import { t } from './locale'
+import { stations } from '../game/metro'
 import type { Game } from '../game/game'
 import { landmarks, dist, pads, region } from '../game/safari'
 import { tower, pier, dock, peak } from '../game/pudong'
@@ -7,9 +9,8 @@ export const pressUI = `<button id="press" title="园区快报 (N)"><svg viewBox
 <button id="dispatch" hidden><b></b><span></span></button><div id="pointer" hidden><b>➤</b><span></span></div>`
 const $ = (s: string) => document.getElementById(s)!
 export function paper(g: Game) {
-  const { stories } = g.news
-  return `<div class="imprint">${g.city ? '上海同城　/　♥ ' + g.news.likes + ' 赞' : '上海野生动物园　/　园内特刊'}　/　第 ${String(stories.length).padStart(2, '0')} 期</div>
- ${g.end ? '<div class="result">' + (g.city?.east ? '第四关完成' : '外滩头版') + '　' + g.score + ' 分　·　最高 ' + g.data.best + ' 分</div>' : ''}
+  const stories = g.menu === 'special' && g.news.special ? [g.news.special] : g.news.stories
+  return `<div class="imprint">${g.city ? '上海同城　/　♥ ' + g.news.likes + ' 赞' : '上海野生动物园　/　园内特刊'}　/　第 ${String(g.news.stories.length).padStart(2, '0')} 期</div>
  ${stories.length ? stories.map((a, i) => `<article class="${i === 0 ? 'lead' : ''}"><div><em>${a.tag}</em> <time>${a.time}</time></div><h2>${a.title}</h2>${a.photo ? '<img alt="现场抓拍" src="' + a.photo + '">' : ''}<p>${a.copy}</p>${a.likes ? '<div class="social"><b>♥ ' + a.likes + '</b>热评　' + a.reply + '</div>' : ''}</article>`).join('') : '<p>园内一切正常，记者正在等待第一条线索。</p><p>试试对游客举手，或者滚向一排路锥。</p>'}`
 }
 export function directory(g: Game) {
@@ -77,7 +78,7 @@ export function drawGardenMap(c: CanvasRenderingContext2D, g: Game, large = fals
     c.fillStyle = color
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText(txt, 0, 0)
+    c.fillText(t(txt), 0, 0, 130)
     c.restore()
   }
   for (const [i, l] of landmarks.entries()) {
@@ -114,7 +115,7 @@ export function bulletin(g: Game) {
     latest = news.latest,
     show = news.live > 0 && !!latest
   const push = (el: Element, str: string) => {
-    if (el.textContent !== str) el.textContent = str
+    if (el.textContent !== t(str)) el.textContent = str
   }
   $('dispatch').hidden = !show
   if (show) {
@@ -125,7 +126,8 @@ export function bulletin(g: Game) {
   $('pointer').hidden = g.indoor || !!g.city?.busy || !!g.city?.pearl.flying
   document.body.classList.toggle('underground', !!g.city?.ride && !g.city.ferry)
   document.body.classList.toggle('sailing', !!g.city?.ferry)
-  $('press').title = g.city ? '上海快报 (N)' : '园区快报 (N)'
+  const pressTitle = g.city ? '上海快报 (N)' : '园区快报 (N)'
+  if ($('press').title !== t(pressTitle)) $('press').title = pressTitle
   document.body.classList.toggle('outdoor', !g.indoor)
   document.body.classList.toggle('onair', show)
   push(
@@ -153,16 +155,14 @@ export function bulletin(g: Game) {
   if (g.city) {
     const { pearl, ride, ferry, returning, east } = g.city
     if (ride) {
-      push($('goal'), ferry ? '东金线 · 黄浦江' : '地铁 2 号线')
+      push($('goal'), ferry ? '东金线 · 黄浦江' : '上海地铁')
       push(
         $('task'),
         ferry
           ? returning
             ? '东昌路 → 金陵东路'
             : '金陵东路 → 东昌路'
-          : returning
-            ? '陆家嘴 → 南京东路'
-            : '南京东路 → 陆家嘴',
+          : stations[g.city.origin].name + ' → ' + stations[g.city.destination].name,
       )
       return
     }
@@ -177,7 +177,7 @@ export function bulletin(g: Game) {
               ? '正在攀登 ' + Math.round((100 * pearl.height) / peak) + '%'
               : pearl.finished
                 ? '陆家嘴 · 自由探索'
-                : '第四关 · 攀登东方明珠',
+                : '攀登东方明珠',
       )
       push(
         $('task'),

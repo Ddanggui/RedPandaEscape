@@ -1,3 +1,4 @@
+import { loose } from '../game/impacts'
 import { group, box, sign, ball, tube, bake, rod, type Parent } from './shapes'
 import { shops } from '../game/roam'
 const ivory = '#fff1cd',
@@ -104,37 +105,40 @@ export function busStop(s: Parent, x: number, z: number, label: string) {
   box(p, ivory, 0, 3.19, 0, 0.72, 0.42, 0.2)
   box(p, '#236a82', 0, 3.24, 0, 0.56, 0.19, 0.26)
   for (const k of [-1, 1]) ball(p, ink, k * 0.22, 2.97, 0, 0.093)
-  bake(p)
+  loose(bake(p))
   for (const k of [-1, 1])
-    sign(s, label, x, 2.24, z + k * 0.12, 3.04, 0.68, ivory, '#12639a').rotation.y =
-      k === 1 ? 0 : Math.PI
+    sign(p, label, 0, 2.24, k * 0.12, 3.04, 0.68, ivory, '#12639a').rotation.y = k === 1 ? 0 : Math.PI
 }
 export function details(s: Parent) {
   busStop(s, 6, 47, '巴士 · 动物园')
   const p = group(s)
   for (const k of [-1, 1]) {
     for (const z of [-23, 3, 29, 46]) {
-      const x = k * 10.4
-      for (let j = 0; j < 5; j++) box(p, '#c0783e', x, 0.54, z + j * 0.15, 2.22, 0.085, 0.11)
-      for (const a of [-1, 1]) box(p, ink, x + a * 0.83, 0.23, z + 0.3, 0.12, 0.51, 0.65)
-      for (let j = 0; j < 3; j++) box(p, wood, x, 0.78 + j * 0.16, z, 2.2, 0.117, 0.106)
+      const p = group(s, k * 10.4, 0, z),
+        x = 0
+      for (let j = 0; j < 5; j++) box(p, '#c0783e', x, 0.54, j * 0.15, 2.22, 0.085, 0.11)
+      for (const a of [-1, 1]) box(p, ink, x + a * 0.83, 0.23, 0.3, 0.12, 0.51, 0.65)
+      for (let j = 0; j < 3; j++) box(p, wood, x, 0.78 + j * 0.16, 0, 2.2, 0.117, 0.106)
+      loose(bake(p))
     }
     for (const z of [20, 35, -10]) {
-      const x = k * 7.7
-      box(p, ivory, x, 0.24, z, 1.22, 0.46, 1.23)
-      ball(p, '#438443', x, 0.54, z, 0.83, 0.42, 0.8, 1)
+      const p = group(s, k * 7.7, 0, z),
+        x = 0
+      box(p, ivory, x, 0.24, 0, 1.22, 0.46, 1.23)
+      ball(p, '#438443', x, 0.54, 0, 0.83, 0.42, 0.8, 1)
       for (let j = 0; j < 9; j++)
         ball(
           p,
           j % 2 ? '#ff5599' : '#fff0a2',
           x + Math.cos(j * 2.4) * 0.46,
           0.81,
-          z + Math.sin(j * 2.4) * 0.46,
+          Math.sin(j * 2.4) * 0.46,
           0.146,
           0.13,
           0.146,
           1,
         )
+      loose(bake(p))
     }
     for (let j = 0; j < 4; j++) {
       const x = k * (6.87 + j * 1.21)

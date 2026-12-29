@@ -1,15 +1,16 @@
+import { t } from './locale'
 import type { Game } from '../game/game'
 import { jobs } from '../game/stories'
 import { destinations } from '../game/roam'
 import './jobs.css'
 
 export const toolbar =
-  '<button id="clock" title="切换时段 T"></button><button id="jobs">街坊委托 <kbd>J</kbd></button><button id="follow"></button>'
+  '<button id="clock" title="切换时段 T"></button><button id="jobs"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M3 7l9 7 9-7"/></svg>街坊委托 <kbd>J</kbd></button><button id="follow"></button>'
 const el = (id: string) => document.getElementById(id)!
 export function bindJobs(g: Game) {
   el('clock').onclick = () => g.roam.stories.skip()
   el('jobs').onclick = el('follow').onclick = () => {
-    if (!g.city?.ride) g.panel('jobs')
+    if (!g.city?.ride && !g.city?.festival.ride) g.panel('jobs')
   }
 }
 export function updateJobs(g: Game) {
@@ -18,12 +19,12 @@ export function updateJobs(g: Game) {
   const clock = (story.night ? '☾ ' : story.hour > 17 || story.hour < 7 ? '◒ ' : '☀ ') + story.time
   if (el('clock').textContent !== clock) el('clock').textContent = clock
   el('clock').classList.toggle('dark', story.night)
-  el('jobs').hidden = !!g.city?.ride
+  el('jobs').hidden = !!(g.city?.ride || g.city?.festival.ride)
   const follow = el('follow')
   follow.hidden = i < 0 || !!g.city?.busy || !!g.city?.pearl.flying
   if (!follow.hidden) {
     const hint = '◆ ' + story.hint(i)
-    if (follow.textContent !== hint) follow.textContent = hint
+    if (follow.textContent !== t(hint)) follow.textContent = hint
   }
 }
 export function journal(g: Game, host: HTMLElement) {

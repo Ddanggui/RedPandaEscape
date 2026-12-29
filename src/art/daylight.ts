@@ -1,3 +1,4 @@
+import { lightWindows } from './skyline'
 import * as T from 'three'
 import type { Game } from '../game/game'
 import { clamp } from '../game/rules'
@@ -76,6 +77,7 @@ export class Daylight {
     this.fill.position.y += 2.55
     this.fill.position.z += 0.75
     this.fill.intensity = night * 6.3 + dusk * 1.3
+    lightWindows(night + dusk * 0.38)
     this.lamps.opacity = clamp(night + dusk * 0.54)
     for (const o of s.children) {
       if (o.name === 'lamplight') {

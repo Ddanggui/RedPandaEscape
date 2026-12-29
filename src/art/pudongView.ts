@@ -1,3 +1,6 @@
+import { flying, loose } from '../game/impacts'
+import { cityGarden } from './gardens'
+import { cityHorizon } from './skyline'
 import * as T from 'three'
 import { districtLights } from './architecture'
 import { group, box, ball, tube, sign, bake, rod, mesh, put, type Parent } from './shapes'
@@ -76,9 +79,9 @@ function pearl(s: Parent) {
 function cityscape(s: Parent) {
   const rand = random(71)
   const g = group(s)
-  box(g, '#dfd4c0', 0, -0.18, -28, 215, 0.35, 144)
+  box(g, '#dfd4c0', 0, -0.18, -60, 274, 0.35, 208)
   box(g, '#37adc4', 0, -0.5, 70, 245, 0.45, 54)
-  box(g, '#c2b798', 0, -0.32, 110, 235, 0.68, 30)
+  box(g, '#c2b798', 0, -0.32, 133, 262, 0.68, 76)
   for (let j = -7; j <= 7; j++) {
     const facade = group(s, j * 15, 0, 105 + 3 * Math.cos(j))
     facade.scale.y = 0.75 + rand() * 0.34
@@ -86,29 +89,21 @@ function cityscape(s: Parent) {
   }
   for (let j = 0; j < 320; j++)
     box(g, '#a0e2e1', rand() * 168 - 84, -0.258, 44 + rand() * 51, 0.66 + rand() * 4, 0.01, 0.19)
-  for (let i = -8; i <= 8; i++)
-    for (const a of [-1, 0, 1]) {
-      const x = a ? a * (52 + rand() * 10) : i * 10,
-        z = a ? i * 9 - 31 : -76
-      const h = 9 + rand() * 32
-      const b = group(g, x, 0, z)
-      b.rotation.y = (-a * Math.PI) / 2
-      box(b, ['#78a8bc', '#9aabbd', '#83bcca'][Math.floor(rand() * 3)], 0, h / 2, 0, 8.6, h, 9)
-      for (let y = 1; y < h; y += 1.76) box(b, '#c4deeb', 0, y, 4.5, 8.24, 0.54, 0.13)
-    }
+  cityHorizon(s, true)
+  cityGarden(s, true)
   for (const [x, z, h, w] of [
     [-22, 5, 12, 14],
     [26, -15, 26, 14],
     [26, 15, 18, 12],
   ]) {
     const b = group(g, x, 0, z)
-    box(b, '#40718c', 0, h / 2, 0, w, h, w)
-    for (let y = 1; y < h; y += 1.16) box(b, '#91cdd5', 0, y, 0, w + 0.16, 0.7, w + 0.16)
-    for (const a of [-1, 1]) box(b, white, (a * w) / 2, h / 2, 0, 0.36, h, w + 0.3)
+    box(b, '#40718c', 0, h / 2, 0, w - 0.1, h, w - 0.1)
+    for (let y = 1; y < h; y += 1.16) box(b, '#91cdd5', 0, y, 0, w + 0.16, 0.16, w + 0.16)
+    for (const a of [-1, 1]) box(b, white, (a * w) / 2, h / 2, 0, 0.36, h, 0.36)
     box(b, white, 0, h, 0, w + 0.63, 0.5, w + 0.63)
   }
-  sign(s, '正大广场', -22, 9, 12.13, 7, 1.5, '#fff', '#b72737')
-  sign(s, '世纪大道', 26, 4, 21.12, 5, 1.06)
+  sign(s, '正大广场', -22, 9, 12.29, 7, 1.5, '#fff', '#b72737')
+  sign(s, '世纪大道', 26, 4, 21.28, 5, 1.06)
   // The twist, trapezoid opening and stepped crown frame the east bank.
   for (let j = 0; j < 30; j++) {
     const b = group(g, 22, 1.2 + 2.4 * j, -47),
@@ -160,16 +155,20 @@ function plaza(s: Parent) {
     box(p, '#77b86c', 13 * k, 0.01, 29, 10, 0.014, 17)
     box(p, '#72b875', 19 * k, 0.01, -31, 25, 0.014, 14)
     for (const z of [31, 23, -5, -29]) {
-      tree(p, 9 * k, z, 5.4)
-      tube(p, white, 9 * k, 0.27, z, 1.1, 0.93, 0.54)
-      tube(p, '#74a34a', 9 * k, 0.57, z, 1, 1, 0.11)
+      const pot = group(s, 9 * k, 0, z)
+      tree(pot, 0, 0, 5.4)
+      tube(pot, white, 0, 0.27, 0, 1.1, 0.93, 0.54)
+      tube(pot, '#74a34a', 0, 0.57, 0, 1, 1, 0.11)
+      loose(bake(pot), -1, true)
     }
     for (const z of [35, 20, 1, -10, -27]) {
       const x = k * 5.6
-      tube(p, steel, x, 1.9, z, 0.062, 0.134, 3.8)
-      box(p, white, x, 3.85, z, 0.28, 0.14, 1.13)
-      box(p, '#bd275d', x + k * 0.42, 2.76, z, 0.74, 1.32, 0.09)
-      ball(p, white, x + k * 0.42, 2.87, z + 0.05, 0.2, 0.2, 0.07, 1)
+      const post = group(s, x, 0, z)
+      tube(post, steel, 0, 1.9, 0, 0.062, 0.134, 3.8)
+      box(post, white, 0, 3.85, 0, 0.28, 0.14, 1.13)
+      box(post, '#bd275d', k * 0.42, 2.76, 0, 0.74, 1.32, 0.09)
+      ball(post, white, k * 0.42, 2.87, 0.05, 0.2, 0.2, 0.07, 1)
+      loose(bake(post))
     }
     for (let n = -6; n <= 6; n++) tree(p, k * 37, n * 6, 6.4)
   }
@@ -223,7 +222,7 @@ export class PudongView {
     plaza(s)
     this.life = new EastLife(s)
     this.markers = pearl(s)
-    this.taxis = [0, 1, 2].map((j) => car(s, false, j))
+    this.taxis = [0, 1, 2].map((j) => loose(car(s, false, j), j))
     this.gates = rings.map((r) =>
       mesh(
         s,
@@ -244,6 +243,10 @@ export class PudongView {
     this.sun.position.set(p.x + 14, p.y + 30, p.z + 10)
     this.sun.target.position.copy(p)
     this.taxis.forEach((taxi, i) => {
+      if (flying(g.scene, i)) {
+        taxi.visible = true
+        return
+      }
       const { x, z, angle } = cabAt(t, i)
       taxi.position.set(x, 0, z)
       taxi.rotation.y = angle

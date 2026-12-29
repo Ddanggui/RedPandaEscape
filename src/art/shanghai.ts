@@ -1,3 +1,7 @@
+import { stations } from '../game/metro'
+import { cityGarden } from './gardens'
+import { cityHorizon } from './skyline'
+import { loose } from '../game/impacts'
 import type * as T from 'three'
 import { box, ball, tube, rod, group, bake, sign, type Parent } from './shapes'
 import { shops } from '../game/roam'
@@ -25,13 +29,6 @@ function waterfront(s: Parent) {
       0.16,
     )
   box(p, '#e5b895', 0, 0, -91, 200, 2, 12)
-  for (let x = -92; x <= 92; x += 6) {
-    const h = 5 + rand() * 16,
-      z = -103 - rand() * 10
-    box(p, ['#578fc3', '#6bb7d1', '#658ab7'][Math.floor(rand() * 3)], x, h / 2, z, 5.85, h, 8)
-    for (let y = 2; y < h; y += 1.7) box(p, '#addcea', x, y, z + 4, 5.6, 0.46, 0.12)
-    ball(p, '#4c9d68', x, 1.8, -86, 4, 2.1, 2.6, 1)
-  }
   // Tripod, twin observation spheres, central shafts and needle.
   const pearl = group(p, -6, 0, -89)
   for (let i = 0; i < 3; i++) {
@@ -219,7 +216,17 @@ export function station(s: Parent, x: number, z: number, name: string) {
   }
   bake(p)
   sign(s, '地铁 · ' + name, x, 3.16, z - 0.76, 4.65, 0.75, '#fff', '#c51c30')
-  sign(s, '↓  2号线', x, 1.94, z - 3.08, 2.2, 0.52, cream, '#13845f')
+  sign(
+    s,
+    '↓ ' + (stations.find((v) => v.name + '站' === name)?.lines ?? '2') + '号线',
+    x,
+    1.94,
+    z - 3.08,
+    2.2,
+    0.52,
+    cream,
+    '#13845f',
+  )
 }
 export function streetScene(s: Parent) {
   const ground = group(s)
@@ -243,9 +250,10 @@ export function streetScene(s: Parent) {
       box(ground, cream, a * 4.1, 0.019, z + a * 2.05, 0.18, 0.01, 3.82)
       for (const k of [-1, 1]) {
         const x = k * 4.21
-        tube(ground, ink, x, 1.44, z + a * 4.71, 0.075, 0.119, 2.88)
-        box(ground, ink, x, 2.83, z + a * 4.71, 0.62, 1.29, 0.46)
-        const l = group(s, x, 2.83, z + a * 4.71)
+        const pole = loose(group(s, x, 0, z + a * 4.71))
+        tube(pole, ink, 0, 1.44, 0, 0.075, 0.119, 2.88)
+        box(pole, ink, 0, 2.83, 0, 0.62, 1.29, 0.46)
+        const l = group(pole, 0, 2.83, 0)
         ball(l, '#ff292d', 0, 0.27, 0, 0.215, 0.215, 0.3)
         ball(l, '#35ff82', 0, -0.27, 0, 0.215, 0.215, 0.3)
         lights.push(l)
@@ -255,19 +263,36 @@ export function streetScene(s: Parent) {
     for (let i = -5; i <= 5; i++) box(ground, '#fff3cf', 0, 0.02, z + i * 0.7, 6.45, 0.009, 0.38)
   })
   for (const [x, z] of trees) {
-    tree(ground, x, z, 5.3)
-    box(ground, '#e18b5a', x, 0.2, z, 1.32, 0.43, 1.32)
-    box(ground, '#7fac42', x, 0.47, z, 1.24, 0.17, 1.24)
+    const pot = group(s, x, 0, z)
+    tree(pot, 0, 0, 5.3)
+    box(pot, '#e18b5a', 0, 0.2, 0, 1.32, 0.43, 1.32)
+    box(pot, '#7fac42', 0, 0.47, 0, 1.24, 0.17, 1.24)
+    for (let j = 0; j < 9; j++)
+      ball(
+        pot,
+        j % 2 ? '#ff7756' : '#ffdb68',
+        Math.sin(j * 2.1) * 0.49,
+        0.59,
+        Math.cos(j * 2.1) * 0.49,
+        0.108,
+        0.108,
+        0.11,
+        0,
+      )
+    loose(bake(pot), -1, true)
   }
+  const posts = new Map<string, T.Group>()
   for (const x of [-5.8, 5.8, -21, 21]) {
     for (const z of [36, 6, -19, -45]) {
       if (Math.abs(x) === 21 && (z === 36 || z === 6)) continue
-      tube(ground, ink, x, 1.86, z, 0.053, 0.105, 3.72)
-      tube(ground, ink, x, 0.35, z, 0.15, 0.26, 0.7)
+      const post = group(s, x, 0, z)
+      tube(post, ink, 0, 1.86, 0, 0.053, 0.105, 3.72)
+      tube(post, ink, 0, 0.35, 0, 0.15, 0.26, 0.7)
       for (const a of [-1, 1]) {
-        rod(ground, ink, [x, 3.1, z], [x + a * 0.47, 3.65, z], 0.055)
-        ball(ground, cream, x + 0.47 * a, 3.89, z, 0.24, 0.29, 0.24)
+        rod(post, ink, [0, 3.1, 0], [a * 0.47, 3.65, 0], 0.055)
+        ball(post, cream, 0.47 * a, 3.89, 0, 0.24, 0.29, 0.24)
       }
+      posts.set(x + ',' + z, loose(bake(post)))
     }
   }
   for (const [x, z, title] of [
@@ -277,24 +302,12 @@ export function streetScene(s: Parent) {
     [5.8, 6, '地 铁 →'],
     [-5.8, -19, '外 滩 ↑'],
   ] as const) {
-    sign(s, title, x, 2.91, z + 0.16, 2.42, 0.63, '#ffffff', '#1665aa')
+    sign(posts.get(x + ',' + z)!, title, 0, 2.91, 0.16, 2.42, 0.63, '#ffffff', '#1665aa')
   }
+  station(s, 13, 52, '人民广场站')
   bake(ground)
-  const far = group(s)
-  const rand = random(512)
-  box(far, '#e3c199', 0, -0.4, 56, 136, 0.5, 20)
-  for (let j = -6; j <= 6; j++) {
-    for (const side of [-1, 0, 1]) {
-      const x = side ? (side === 1 ? 60 : -107) : j * 13,
-        z = side ? j * 9 : 104
-      const h = 8 + rand() * 22
-      const building = group(far, x, 0, z)
-      building.rotation.y = side ? (-side * Math.PI) / 2 : Math.PI
-      box(building, ['#deb27c', '#89adc4', '#ab7d6a'][Math.floor(rand() * 3)], 0, h / 2, 0, 8.44, h, 8)
-      for (let y = 1; y < h; y += 2) box(building, glass, 0, y, 4, 7.34, 0.87, 0.13)
-    }
-  }
-  bake(far, false)
+  cityHorizon(s, false)
+  cityGarden(s, false)
   facades(s)
   details(s)
   station(s, spots[2].x, spots[2].z, '南京东路站')

@@ -1,0 +1,487 @@
+/* Shared chrome for the world, journal and collection. */
+body {
+  --ink: #1b2b43;
+  --paper: #fffbeb;
+  --lift: 0 3px 0 #142436cc, 0 6px 14px #14243624;
+  color: var(--ink);
+}
+#hud #collect[hidden] {
+  display: none;
+}
+#hud #portrait {
+  padding: 3px;
+  background: #fff8e2;
+  outline: 3px solid var(--ink);
+  outline-offset: -1px;
+  rotate: -6deg;
+}
+#hud #scorebar {
+  background: var(--ink);
+  color: #fff9df;
+  border-color: var(--ink);
+  height: 43px;
+  box-shadow: inset 0 2px #ffffff30;
+}
+#hud #scorebar strong {
+  font-family: 'Arial Rounded MT Bold', system-ui;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+#hud #scorebar small {
+  color: #ffe19b;
+  font-size: 11px;
+}
+#hud #status.bigScore #scorebar small {
+  display: none;
+}
+#hud #scorebar svg {
+  color: #ffb338;
+  flex-shrink: 0;
+}
+#hud #stamina {
+  height: 15px;
+  top: 51px;
+  background: #23304c;
+}
+#hud #stamina b {
+  background: repeating-linear-gradient(-55deg, #66f2bf 0 11px, #46daa9 11px 21px);
+  box-shadow: inset 0 3px #ffffff8a;
+}
+#hud #mission {
+  background: linear-gradient(115deg, #172942f7, #1e3657ec);
+  color: #fffdf2;
+  border: 1.5px solid #ffffff63;
+  box-shadow:
+    0 4px 0 #152339a3,
+    0 7px 18px #0b243729;
+  border-radius: 19px;
+  gap: 12px;
+}
+#mission > svg {
+  color: #ffdb65;
+  rotate: -8deg;
+}
+#mission b {
+  letter-spacing: 0;
+}
+#mission span {
+  color: #a4f8de;
+}
+#hud > header {
+  background: #192940ec;
+  border-radius: 28px;
+  padding: 5px;
+  gap: 4px;
+  box-shadow:
+    0 3px 0 #0a1428a1,
+    0 4px 14px #0a14282b;
+}
+#hud > header button {
+  background: transparent;
+  color: #fff9ec;
+  border: none;
+  box-shadow: none;
+  width: 40px;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+#hud > header #trophy {
+  color: #ffe286;
+}
+#hud > header button:hover {
+  background: #ffffff28;
+}
+#hud > header #pause {
+  background: #ffdb51;
+  color: var(--ink);
+  box-shadow: inset 0 -3px #f5a935;
+}
+#hud #heat {
+  background: #192940e8;
+  border: 1px solid #ffffff52;
+}
+#hud #heat b {
+  color: #657794;
+}
+#hud #heat i {
+  color: #ffbf3f;
+}
+#hud #mapbox {
+  padding: 4px;
+  border-width: 3px;
+  background: #fff9da;
+  box-shadow:
+    0 4px var(--ink),
+    0 7px 18px #1a203744;
+}
+#hud #mapbox div {
+  color: #fff9e7;
+  letter-spacing: 1px;
+}
+#hud #clock:not(.dark) {
+  background: #fff4c0;
+}
+#hud #prompt {
+  background: #172742ed;
+  border-color: #fff7d4ad;
+}
+#hud #toast {
+  background: #ffdf63;
+}
+#hud #combo {
+  background: #eb4923;
+}
+#hud #press i {
+  background: #eb4932;
+}
+#hud #world {
+  background: #3055aa;
+  color: white;
+}
+#hud #jobs {
+  background: #ffde7c;
+  gap: 6px;
+}
+#hud #ability:not([hidden]) {
+  left: 30px;
+  translate: none;
+  bottom: 214px;
+}
+#modal:not(:has(#vault, #station)) {
+  background: #11223d78;
+  backdrop-filter: blur(8px);
+}
+#modal > section:not(#vault, #station, .pressPage) {
+  border-color: var(--ink);
+  box-shadow:
+    0 6px var(--ink),
+    0 21px 54px #16223642;
+}
+#modal > section:not(.pressPage, #station, #vault) h1 {
+  color: var(--ink);
+  font-weight: 950;
+  letter-spacing: 0.04em;
+}
+#modal footer button {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+#modal :is(#resume, #back, #atlasBack, #closePaper) {
+  background: #82edc3;
+}
+#modal #restart {
+  background: #ffe5cd;
+  color: #a73225;
+}
+#modal .list .won {
+  background: #bef7d5;
+  border-color: #1b765d;
+}
+#modal .list div {
+  border-radius: 12px;
+}
+#modal .routes {
+  background: #f3edd7;
+}
+#modal .routes b {
+  color: #ab462a;
+}
+#modal .soundPanel {
+  background: #eff0df;
+}
+#modal .pressPage {
+  border-color: #1a283d;
+  box-shadow: 0 6px #192940;
+}
+#modal .pressPage h1 {
+  color: #19273d;
+}
+#modal .pressPage em {
+  border-radius: 5px;
+}
+@media (min-width: 851px) and (pointer: fine) {
+  #hud #clock {
+    top: 28px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  #hud :is(#press, #jobs, #world, #collect button) {
+    right: 26px;
+    justify-content: flex-start;
+    gap: 7px;
+    border-radius: 14px;
+    height: 39px;
+    width: 148px;
+    padding: 5px 10px;
+    font-size: 14px;
+    box-shadow:
+      0 3px var(--ink),
+      inset 0 2px #ffffff6b;
+    transition: transform 0.16s;
+  }
+  #hud #collect {
+    top: 275px;
+  }
+  #hud #collect button {
+    right: auto;
+    white-space: nowrap;
+    gap: 4px;
+    padding: 4px 8px 4px 6px;
+  }
+  #hud #collect button svg {
+    width: 25px;
+  }
+  #hud #collect button span {
+    font-size: 13px;
+  }
+  #hud #collect button kbd {
+    padding: 1px 3px;
+  }
+  #hud #press {
+    top: 128px;
+  }
+  #hud #press i {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+  }
+  #hud #world {
+    top: 177px;
+  }
+  #hud #jobs {
+    top: 226px;
+  }
+  #hud :is(#press, #world, #jobs, #collect button):hover {
+    transform: translateX(-5px);
+    filter: brightness(1.06);
+  }
+  #hud :is(#press, #jobs, #world, #collect button) kbd {
+    margin-left: auto;
+    text-align: center;
+    min-width: 20px;
+    border-radius: 6px;
+    line-height: 16px;
+    font-size: 11px;
+    padding: 1px 4px;
+    background: #16263f18;
+    color: inherit;
+    box-shadow: 0 2px #15263c40;
+  }
+  #hud #world kbd {
+    background: #ffffff2b;
+  }
+  #hud nav {
+    background: #192940f5;
+    border-radius: 19px;
+    padding: 7px 10px;
+    box-shadow: 0 4px #101627ad;
+    border: 1px solid #fff6;
+  }
+  #hud nav button {
+    border-radius: 11px;
+    color: #f7f7fe;
+  }
+  #hud nav button:hover {
+    background: #ffffff26;
+  }
+  #hud nav kbd {
+    background: #f3f3ff;
+    box-shadow: 0 2px #9dabc5;
+    text-align: center;
+  }
+  #hud nav button:last-child kbd {
+    background: #72f2bf;
+    box-shadow: 0 2px #20af97;
+  }
+  #hud nav button:first-child kbd {
+    background: #ffdd62;
+    box-shadow: 0 2px #eb9a32;
+  }
+  #hud #tips {
+    bottom: 93px;
+    font-size: 13px;
+  }
+  #hud #dispatch {
+    left: 55%;
+    max-width: calc(100vw - 595px);
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #hud > header {
+    padding: 4px;
+    gap: 3px;
+  }
+  #hud > header button {
+    width: 33px;
+  }
+  #hud #heat {
+    top: 61px;
+  }
+  #hud #jobs svg {
+    display: none;
+  }
+  #hud #ability:not([hidden]) {
+    left: 15px;
+    bottom: calc(160px + env(safe-area-inset-bottom));
+    translate: 0;
+  }
+  #hud nav button {
+    background: #212f47ee;
+    color: white;
+    border: 2px solid #fffdfdbe;
+    box-shadow: 0 4px #111c30a8;
+  }
+  #hud nav button:first-child {
+    background: #ffda53;
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  #hud nav button:last-child {
+    background: #7df3c8;
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  #hud #stick {
+    background: #19294070;
+    border-color: #fff9;
+  }
+  #hud #nub {
+    background: #fff9e9;
+  }
+  #hud #mission {
+    max-width: 55vw;
+  }
+  #hud #collect {
+    top: 132px;
+    right: 97px;
+  }
+  #hud #collect button {
+    border-radius: 11px;
+  }
+  #hud #jackpot > div {
+    top: 33%;
+  }
+}
+@media (max-width: 365px) {
+  #hud > header {
+    gap: 1px;
+  }
+  #hud > header button {
+    width: 29px;
+  }
+  #hud #mission {
+    max-width: 70vw;
+  }
+  #hud #collect {
+    right: 94px;
+  }
+  #hud #ability:not([hidden]) {
+    font-size: 10px;
+  }
+}
+@media (max-height: 540px) {
+  #hud #collect {
+    top: 85px;
+    right: 123px;
+    display: flex;
+  }
+  #hud #collect button {
+    width: 35px;
+    height: 34px;
+    padding: 2px;
+  }
+  #hud #collect span,
+  #hud #collect kbd {
+    display: none;
+  }
+  #hud #ability:not([hidden]) {
+    bottom: 8px;
+    left: 50%;
+    translate: -50%;
+  }
+}
+body:is(.starShow, .sailing, .gliding) #collect {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud button {
+    transition: none;
+  }
+}
+
+#modal :is(.panel-trophy, .panel-help) {
+  width: min(94vw, 610px);
+}
+#modal .panel-pause .logo {
+  width: 55px;
+}
+#modal .panel-pause h1 {
+  font-size: 24px;
+  margin: 5px 0 0;
+}
+#modal .panel-pause p {
+  margin: 8px 0 14px;
+  font-size: 13px;
+}
+#modal .panel-pause footer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  font-size: 14px;
+}
+#modal .panel-pause footer button {
+  padding: 9px 3px;
+  border-radius: 14px;
+}
+#modal .panel-pause #resume {
+  background: #ffdc58;
+}
+#modal .pocket:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  margin: 10px 0 14px;
+}
+#modal .pocket button {
+  display: grid;
+  gap: 3px;
+  padding: 9px 5px;
+  border-radius: 14px;
+  background: #ffd4ea;
+}
+#modal .pocket #pauseHome {
+  background: #b7f4de;
+}
+#modal .pocket small {
+  font-size: 12px;
+}
+#modal .pocket b {
+  font-size: 17px;
+}
+#modal .panel-help p {
+  text-align: left;
+  border-radius: 12px;
+  background: #f4f0df;
+  padding: 10px 14px;
+  margin: 8px 0;
+}
+#modal .panel-help p b {
+  color: #a5392b;
+}
+#modal :is(.panel-help, .panel-trophy) footer {
+  position: sticky;
+  bottom: -24px;
+  margin: 10px -3px -20px;
+  padding: 9px 0 12px;
+  background: var(--paper);
+}
+@media (max-width: 480px) {
+  #modal .panel-pause {
+    padding: 16px;
+  }
+  #modal .panel-pause footer {
+    font-size: 12px;
+  }
+}

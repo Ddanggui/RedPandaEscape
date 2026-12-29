@@ -212,3 +212,21 @@
   align-items: center;
   gap: 6px;
 }
+
+.starShow #prompt,
+.starShow #prize,
+.starShow #dispatch,
+.starShow #combo,
+.starShow #tips {
+  visibility: hidden;
+}
+.starShow nav,
+.starShow #mapbox,
+.starShow #stick {
+  opacity: 0.32;
+}
+
+.fishShow #tips,
+.fishShow #mapbox {
+  visibility: hidden;
+}

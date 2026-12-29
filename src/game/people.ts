@@ -1,3 +1,9 @@
+import { yuLocals, yuWalkable } from './yuyuan'
+import { launchVelocity } from './impacts'
+import type { Game } from './game'
+import type { District } from './roam'
+import { locals, templeWalls, jingBounds, crossStreets } from './jingan'
+import { visitors, fairWalls, fairBounds } from './fair'
 import { commuters, eastBlocked } from './pudong'
 import { pedestrians, pedestrianBlocked, streets, crossings, walkSignal } from './city'
 import { Person } from '../art/person'
@@ -48,7 +54,7 @@ export class Citizen {
     public i: number,
     public outdoor = false,
     public city = false,
-    public pudong = false,
+    public district: District = 'west',
   ) {
     this.keeper = city ? false : outdoor ? i < 3 : i === 0
     this.model = new Person(
@@ -66,7 +72,20 @@ export class Citizen {
       ][i % 9],
       i,
     )
-    const h = pudong ? commuters[i] : city ? pedestrians[i] : outdoor ? zooHomes[i] : homes[i]
+    const h =
+      district === 'yu'
+        ? yuLocals[i]
+        : district === 'jing'
+          ? locals[i]
+          : district === 'fair'
+            ? visitors[i]
+            : district === 'east'
+              ? commuters[i]
+              : city
+                ? pedestrians[i]
+                : outdoor
+                  ? zooHomes[i]
+                  : homes[i]
     this.side = -Math.sign(h[0])
     this.home = new T.Vector3(h[0], 0, h[1])
     this.pos = this.model.root.position
@@ -74,7 +93,42 @@ export class Citizen {
     scene.add(this.model.root)
     this.model.root.rotation.y = i % 2 ? -0.85 : 0.8
   }
+  flight?: T.Vector3
+  launch(g: Game) {
+    if (this.flight) return
+    this.flight = launchVelocity(g, this.pos.x, this.pos.z)
+    this.chasing = false
+    this.set(this.keeper ? 'stun' : 'run', 1.6)
+    g.add(g.roll ? 15 : 20, 5)
+    g.burst(this.pos)
+    g.ding('bonk')
+  }
+  private clear(x: number, z: number) {
+    if (this.district === 'yu') return yuWalkable(x, z)
+    if (this.district === 'jing')
+      return (
+        Math.abs(x) < jingBounds.x - 1 &&
+        Math.abs(z) < jingBounds.z - 1 &&
+        crossStreets.every((cx) => Math.abs(x - cx) > 3.6) &&
+        Math.abs(z + 43) > 3.4 &&
+        Math.abs(z - 10) > 4 &&
+        !templeWalls.some(
+          (b) => Math.abs(x - b.x) < b.w / 2 + 0.42 && Math.abs(z - b.z) < b.d / 2 + 0.42,
+        )
+      )
+    if (this.district === 'fair')
+      return (
+        Math.abs(x) < fairBounds.x - 1 &&
+        Math.abs(z) < fairBounds.z - 1 &&
+        !fairWalls.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.4 && Math.abs(z - b.z) < b.d / 2 + 0.4)
+      )
+    if (this.district === 'east') return !eastBlocked(x, z)
+    return this.city ? this.crossing || !pedestrianBlocked(x, z) : !blocked(x, z, this.outdoor)
+  }
   reset() {
+    this.flight = undefined
+    this.model.root.rotation.z = 0
+    this.model.root.visible = true
     this.pos.copy(this.home)
     this.crossing = false
     this.side = -Math.sign(this.home.x)
@@ -102,6 +156,35 @@ export class Citizen {
     const r = this.pos,
       d = Math.hypot(r.x - p.x, r.z - p.z)
     this.wait = Math.max(0, this.wait - dt)
+    if (this.flight) {
+      const v = this.flight
+      const x = r.x + v.x * dt,
+        z = r.z + v.z * dt
+      if (this.clear(x, z)) {
+        r.x = x
+        r.z = z
+      } else {
+        v.x *= -0.35
+        v.z *= -0.35
+      }
+      v.y -= 22 * dt
+      r.y += v.y * dt
+      this.model.pose(t, true, 'run')
+      this.model.root.rotation.z += dt * 7
+      this.line = '起飞啦！'
+      if (r.y <= 0) {
+        r.y = 0
+        this.model.root.rotation.z = 0
+        this.flight = undefined
+        this.set('stun', 0.65)
+        if (this.crossing) {
+          this.crossing = false
+          this.pos.copy(this.home)
+          this.side = -Math.sign(this.home.x)
+        }
+      }
+      return false
+    }
     const follow =
       active &&
       this.keeper &&
@@ -112,11 +195,11 @@ export class Citizen {
     if (!this.wait) this.state = follow ? 'chase' : !this.keeper && d < 3.4 ? 'look' : 'stroll'
     this.line = ''
     const crossing =
-      this.city && !this.pudong
+      this.city && this.district === 'west'
         ? crossings.findIndex((v) => v[0] === this.home.x && v[1] === this.home.z)
         : -1
     if (this.city && !this.wait && crossing < 0) {
-      if (dancing && !this.pudong && r.z > 55 && d < 13) this.state = 'cheer'
+      if (dancing && this.district === 'west' && r.z > 55 && d < 13) this.state = 'cheer'
       else if (dead && d < 5) this.state = 'inspect'
       else if (d < 4.4 && this.i % 3 === 1) this.state = 'wave'
       else if (night && d < 8 && this.i % 4 === 0 && Math.sin(t * 0.9 + this.i) > 0.44)
@@ -148,7 +231,13 @@ export class Citizen {
       dz *= -1
     }
     if (this.city && this.state === 'inspect') speed = d > 1.65 ? 1.4 : 0
-    if (this.city && !this.pudong && this.state === 'stroll' && this.i >= 24 && this.i <= 28) {
+    if (
+      this.city &&
+      this.district === 'west' &&
+      this.state === 'stroll' &&
+      this.i >= 24 &&
+      this.i <= 28
+    ) {
       const a = t * (night ? 0.22 : 0.38) + this.i * 1.25
       dx = this.home.x + Math.sin(a) * 6 - r.x
       dz = this.home.z + Math.cos(a) * 4 - r.z
@@ -188,27 +277,14 @@ export class Citizen {
     if (crossing < 0 && active && d < 0.87 && d > 0.001 && p.y < 1.55) {
       const x = p.x + ((r.x - p.x) * 0.875) / d,
         z = p.z + ((r.z - p.z) * 0.875) / d
-      if (
-        this.pudong
-          ? !eastBlocked(x, z)
-          : this.city
-            ? this.crossing || !pedestrianBlocked(x, z)
-            : !blocked(x, z, this.outdoor)
-      )
-        r.set(x, 0, z)
+      if (this.clear(x, z)) r.set(x, 0, z)
     }
     if (this.state === 'chase' && d <= 0.91) speed = 0
     if (speed > 0) {
       for (const offset of [0, 0.52, -0.52, 1, -1, 1.58, -1.58, 2.2, -2.2]) {
         const x = r.x + Math.sin(yaw + offset) * dt * speed,
           z = r.z + Math.cos(yaw + offset) * dt * speed
-        if (
-          this.pudong
-            ? !eastBlocked(x, z)
-            : this.city
-              ? this.crossing || !pedestrianBlocked(x, z)
-              : !blocked(x, z, this.outdoor)
-        ) {
+        if (this.clear(x, z)) {
           r.set(x, 0, z)
           moved = true
           break
@@ -222,7 +298,18 @@ export class Citizen {
     return this.state === 'chase' && d < 0.96 && p.y < 1.24
   }
 }
-export const crowd = (s: T.Scene, outdoor = false, city = false, pudong = false) =>
-  (pudong ? commuters : city ? pedestrians : outdoor ? zooHomes : homes).map(
-    (_, i) => new Citizen(s, i, outdoor, city, pudong),
-  )
+export const crowd = (s: T.Scene, outdoor = false, city = false, district: District = 'west') =>
+  (district === 'yu'
+    ? yuLocals
+    : district === 'jing'
+      ? locals
+      : district === 'fair'
+        ? visitors
+        : district === 'east'
+          ? commuters
+          : city
+            ? pedestrians
+            : outdoor
+              ? zooHomes
+              : homes
+  ).map((_, i) => new Citizen(s, i, outdoor, city, district))

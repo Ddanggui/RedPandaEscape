@@ -1,0 +1,797 @@
+/* An ink-and-cream shell with a separate colour for each collectible. */
+#collect {
+  position: absolute;
+  right: 26px;
+  top: 285px;
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+#collect button {
+  border-radius: 16px;
+  gap: 5px;
+  font-size: 14px;
+  padding: 4px 10px 4px 6px;
+  position: relative;
+  transition: transform 0.15s;
+}
+#collect svg,
+.vaultTabs svg,
+#ability svg {
+  width: 29px;
+  height: 29px;
+  stroke: #172f38;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  flex: none;
+}
+#collect kbd {
+  border-radius: 6px;
+  font: 900 11px system-ui;
+  background: #1025331c;
+  padding: 2px 5px;
+}
+#collect #book {
+  background: #ffcfeb;
+}
+#collect #home {
+  background: #99f2d5;
+}
+#collect button:hover {
+  transform: translateX(-4px);
+}
+#ticketBadge:not(:empty) {
+  position: absolute;
+  right: -7px;
+  top: -10px;
+  font-size: 11px;
+  font-style: normal;
+  min-width: 21px;
+  padding: 2px 4px;
+  border: 2px solid var(--ink);
+  background: #ff5947;
+  color: white;
+  border-radius: 20px;
+}
+#ability:not([hidden]) {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  translate: -50% 0;
+  background: #12263bee;
+  border: 1px solid #ffffff6b;
+  box-shadow: 0 4px 18px #12263b44;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: white;
+  padding: 3px 14px 7px 8px;
+  font-size: 13px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+#ability b {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+#ability:after {
+  content: '';
+  height: 4px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--left);
+  background: var(--tone);
+}
+#jackpot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 4;
+}
+#jackpot > div {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: -4deg;
+  animation: swoop 3s both;
+  text-align: center;
+  white-space: nowrap;
+  color: white;
+  filter: drop-shadow(0 5px 0 #152435);
+}
+#jackpot strong {
+  display: block;
+  font-size: clamp(29px, 4.4vw, 60px);
+  line-height: 1.2;
+  -webkit-text-stroke: 7px #18243d;
+  paint-order: stroke fill;
+  font-style: italic;
+  letter-spacing: 2px;
+}
+#jackpot small,
+#jackpot span {
+  display: inline-block;
+  padding: 4px 15px;
+  background: #ff4783;
+  font-size: 16px;
+  border-radius: 30px;
+  border: 3px solid #18243d;
+}
+#jackpot span {
+  background: #ffe35f;
+  color: #16223e;
+  margin-top: 5px;
+}
+#jackpot i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 12px;
+  width: 10px;
+  height: 29px;
+  background: var(--c);
+  rotate: var(--a);
+  animation: popstar 0.93s cubic-bezier(0.14, 0.55, 0.28, 1) both;
+}
+@keyframes popstar {
+  from {
+    transform: translateY(4vh) scale(0.1);
+  }
+  to {
+    transform: translateY(55vh) scale(1.3) rotate(145deg);
+    opacity: 0;
+  }
+}
+@keyframes swoop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.12);
+  }
+  20%,
+  82% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px);
+    opacity: 0;
+  }
+}
+#modal:has(#vault) {
+  background: linear-gradient(135deg, #0b2536b0, #190d39b8);
+  backdrop-filter: blur(9px);
+}
+#modal #vault {
+  --dark: #192840;
+  --mint: #71edc4;
+  background: #fffbee;
+  border: 3px solid var(--dark);
+  color: var(--dark);
+  width: min(966px, 96vw);
+  border-radius: 29px;
+  padding: 0;
+  max-height: 95dvh;
+  box-shadow:
+    0 7px var(--dark),
+    0 22px 65px #09152955;
+  overflow: auto;
+  scrollbar-width: thin;
+  text-align: left;
+}
+#vault button {
+  border: 0;
+  box-shadow: none;
+  color: var(--dark);
+  transition:
+    transform 0.14s,
+    background 0.14s;
+}
+#vault button:disabled {
+  cursor: default;
+}
+#vault button:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+#vault .vaultTabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 13px 19px 12px;
+  background: var(--dark);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#vault .vaultTabs button {
+  color: #ebeefc;
+  background: none;
+  gap: 7px;
+  padding: 6px 15px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+#vault .vaultTabs button[aria-pressed='true'] {
+  background: #ffe16a;
+  color: var(--dark);
+}
+#vault #exitVault {
+  margin-left: auto;
+  padding: 0;
+  width: 36px;
+  aspect-ratio: 1;
+  font: 600 26px/1 system-ui;
+  background: #ffffff20;
+  border-radius: 50%;
+}
+.vaultBody {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  padding: 16px;
+  gap: 22px;
+}
+#vault .hero {
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  border-radius: 21px;
+  overflow: hidden;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse at 50% 36%, color-mix(in srgb, var(--tone) 45%, #4541a5), transparent 52%),
+    linear-gradient(155deg, #3a337f, #201d4c 72%);
+  color: #fff;
+}
+#vault.closet .hero {
+  background:
+    radial-gradient(ellipse at 50% 40%, #fcffbc, transparent 53%),
+    linear-gradient(135deg, #70e5ce, #42b4c1);
+  color: #133042;
+}
+.hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(#fff4 1.3px, transparent 1.6px) 0 0/16px 16px;
+  mask-image: linear-gradient(transparent, #000 15%, #000 66%, transparent);
+}
+.hero:after {
+  content: '';
+  position: absolute;
+  inset: 13% 7% 36%;
+  border: 1px solid #fff3;
+  transform: rotate(-23deg);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 18px #fff1,
+    0 0 0 38px #fff1;
+  z-index: -1;
+}
+#vault .edLabel {
+  align-self: flex-start;
+  margin: 16px 0 0 17px;
+  letter-spacing: 1px;
+  font-size: 12px;
+  background: #131d3cc9;
+  color: white;
+  border-radius: 20px;
+  padding: 6px 13px;
+}
+.stage {
+  flex: 1;
+  width: 100%;
+  min-height: 206px;
+  position: relative;
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: contain;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 13px 9px #110c3136);
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+.closet .stage:before {
+  content: '';
+  position: absolute;
+  bottom: 8%;
+  left: 12%;
+  width: 76%;
+  height: 18%;
+  background: #ecfff8ba;
+  border-radius: 50%;
+  box-shadow:
+    0 6px #12938c88,
+    0 12px 28px #0097806b;
+}
+#vault .bio {
+  padding: 7px 19px 18px;
+  text-align: center;
+  width: 100%;
+}
+#vault h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: 0.4px;
+}
+#vault .bio h2 {
+  font-size: 25px;
+}
+#vault .bio p {
+  font-size: 13px;
+  line-height: 1.55;
+  min-height: 41px;
+  margin: 6px auto 11px;
+  max-width: 260px;
+  color: inherit;
+}
+#vault .bio small {
+  color: #164234;
+}
+#vault #activate,
+#vault #draw {
+  background: #ffdf52;
+  border: 2px solid var(--dark);
+  box-shadow: 0 4px var(--dark);
+  width: 100%;
+  min-height: 44px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+#vault #activate:disabled {
+  background: #ffffff21;
+  border-color: #ffffff70;
+  color: inherit;
+  box-shadow: none;
+  font-size: 14px;
+}
+#vault.closet #activate:disabled {
+  background: #ffffff6b;
+}
+#vault .shelf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px 7px 4px 0;
+}
+.inventory,
+.drawPanel,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.inventory {
+  justify-content: space-between;
+}
+#modal #vault .inventory span {
+  white-space: nowrap;
+  font: 900 20px system-ui;
+  color: #116751;
+  letter-spacing: 1px;
+}
+#modal #vault .inventory small {
+  display: inline;
+  color: #526071;
+  font-size: 14px;
+  font-weight: 800;
+}
+.meter {
+  background: #e4e6da;
+  border-radius: 10px;
+  height: 8px;
+  margin: 10px 0 14px;
+  overflow: hidden;
+}
+.meter b {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(-55deg, #19b28c 0 10px, #30cba0 10px 20px);
+  border-radius: 10px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  padding: 4px;
+  touch-action: pan-y;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#vault .tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  background: linear-gradient(150deg, #fff, color-mix(in srgb, var(--tint) 19%, #f2f4fd));
+  border: 1.5px solid #202b441f;
+  border-radius: 16px;
+  min-height: 88px;
+  padding: 4px 0;
+  box-shadow: 0 3px #1a253018;
+}
+#vault .tile[aria-pressed='true'] {
+  outline: 3px solid var(--dark);
+  outline-offset: 0;
+  background: linear-gradient(140deg, #fff3b9, #ffd559);
+  box-shadow: 0 4px var(--dark);
+}
+.tile img {
+  display: block;
+  width: 76%;
+  max-height: 78px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 2px #18103b30);
+}
+.tile b {
+  font-size: 12px;
+  white-space: nowrap;
+  letter-spacing: -0.2px;
+}
+#vault .tile small {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  color: #536779;
+  font: 800 11px system-ui;
+}
+.tile i:not(:empty) {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  border-radius: 50%;
+  height: 17px;
+  width: 17px;
+  color: white;
+  background: #415168;
+  font-size: 10px;
+}
+.tile i svg {
+  width: 12px;
+  height: 12px;
+}
+.tile.owned i:not(:empty) {
+  background: #098064;
+}
+.clue {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #f3eed9;
+  border: 1px dashed #ccbf93;
+  border-radius: 15px;
+  margin-top: 11px;
+  min-height: 82px;
+  padding: 10px 14px;
+  gap: 3px;
+}
+.clue b {
+  color: #a84223;
+  font-size: 14px;
+}
+.clue span,
+.clue em {
+  font:
+    600 13px/1.55 'Microsoft Yahei',
+    sans-serif;
+}
+.clue em {
+  color: #623a96;
+}
+#vault .filters {
+  margin: 9px 0 7px;
+  flex-wrap: wrap;
+}
+#vault .filters button {
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 9px;
+  background: #eeecdc;
+}
+#vault .filters button[aria-pressed='true'] {
+  background: #243650;
+  color: white;
+}
+#vault #clearPreview {
+  margin-left: auto;
+  background: none;
+  color: #176d69;
+}
+.closet .tiles {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  min-height: 286px;
+  flex: 1;
+}
+#vault.closet .tile {
+  padding: 13px 0 4px;
+  box-shadow: 0 3px var(--tint);
+  min-height: 89px;
+}
+#vault.closet .tile small {
+  color: var(--tint);
+  font-size: 10px;
+}
+#vault.closet .tile img {
+  max-height: 58px;
+}
+#vault .drawPanel {
+  margin: 14px 0 6px;
+  padding: 10px 14px 13px;
+  border-radius: 15px;
+  background: var(--dark);
+  justify-content: space-between;
+  color: #ffefb0;
+}
+#modal #vault .drawPanel small {
+  display: block;
+  color: #f4fafa;
+  font-size: 11px;
+}
+#vault #draw {
+  width: 43%;
+  min-height: 40px;
+  background: var(--mint);
+  box-shadow: 0 3px #059974;
+}
+#vault #draw:disabled {
+  background: #c6d7e0;
+  box-shadow: none;
+  color: #586976;
+}
+#vault .odds {
+  font:
+    600 12px/1.5 'Microsoft Yahei',
+    sans-serif;
+  color: #596272;
+  text-align: center;
+}
+.wonPiece .stage:after {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  pointer-events: none;
+  background: repeating-conic-gradient(#fff6 0deg 4deg, transparent 4deg 18deg);
+  mask-image: radial-gradient(circle, transparent 37%, black 42%, transparent 65%);
+  animation: reveal 2.4s linear both;
+}
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(49deg);
+    opacity: 0;
+  }
+}
+.wonPiece .stage {
+  animation: unbox 0.5s cubic-bezier(0.21, 0.92, 0.33, 1.4);
+}
+#vault .wonPiece .edLabel {
+  background: #ffdb58;
+  color: #202345;
+  box-shadow: 0 2px 0 #222;
+}
+@keyframes unbox {
+  from {
+    transform: scale(0.26) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@media (max-width: 850px), (pointer: coarse) {
+  #collect {
+    top: 91px;
+    right: 109px;
+    display: flex;
+    gap: 6px;
+  }
+  #collect button {
+    padding: 3px;
+    border-radius: 14px;
+  }
+  #collect kbd,
+  #collect span {
+    display: none;
+  }
+  #collect svg {
+    width: 24px;
+    height: 24px;
+  }
+  #ticketBadge:not(:empty) {
+    right: -6px;
+    min-width: 16px;
+    font-size: 9px;
+    padding: 1px 3px;
+  }
+  #ability:not([hidden]) {
+    bottom: 28%;
+    font-size: 11px;
+  }
+}
+@media (max-width: 760px) {
+  #modal #vault {
+    border-radius: 20px;
+  }
+  #vault .vaultTabs {
+    gap: 3px;
+    padding: 8px;
+  }
+  #vault .vaultTabs button {
+    font-size: 13px;
+    gap: 3px;
+    padding: 5px 7px;
+    border-radius: 10px;
+  }
+  .vaultTabs svg {
+    width: 21px;
+    height: 21px;
+  }
+  #vault #exitVault {
+    width: 29px;
+    font-size: 21px;
+  }
+  .vaultBody {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 9px;
+  }
+  #vault .hero {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    min-height: 166px;
+    border-radius: 16px;
+  }
+  #vault .edLabel {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 10px;
+    margin: 0;
+    padding: 3px 6px;
+    z-index: 1;
+  }
+  .stage {
+    height: 100%;
+    min-height: 156px;
+  }
+  #vault .hero:after {
+    inset: 6% 54% 9% 0;
+  }
+  #vault .bio {
+    padding: 11px 10px 11px 1px;
+  }
+  #vault .bio h2,
+  #vault h2 {
+    font-size: 17px;
+  }
+  #vault .bio p {
+    font-size: 12px;
+    margin: 4px auto 7px;
+    min-height: 33px;
+  }
+  #vault #activate,
+  #vault #draw {
+    font-size: 13px;
+    min-height: 35px;
+  }
+  #vault #activate:disabled {
+    font-size: 12px;
+  }
+  #vault .shelf {
+    padding: 0;
+  }
+  .meter {
+    height: 6px;
+    margin: 5px 0;
+  }
+  .tiles,
+  #vault.closet .tiles {
+    gap: 6px;
+    min-height: 0;
+    max-height: 37dvh;
+    flex: auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 4px 4px 7px;
+  }
+  #vault.closet .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #vault .tile,
+  #vault.closet .tile {
+    border-radius: 10px;
+    min-height: 64px;
+  }
+  #vault .tile img {
+    width: 83%;
+    max-height: 54px;
+  }
+  .tile b {
+    font-size: 10px;
+    letter-spacing: -0.5px;
+  }
+  #vault .tile small,
+  #vault.closet .tile small {
+    font-size: 9px;
+    left: 3px;
+    top: 2px;
+  }
+  .tile i:not(:empty) {
+    width: 13px;
+    height: 13px;
+    right: 2px;
+    top: 2px;
+  }
+  .tile i svg {
+    width: 10px;
+    height: 10px;
+  }
+  .clue {
+    margin-top: 5px;
+    padding: 8px 11px;
+    min-height: 62px;
+  }
+  .clue span,
+  .clue em,
+  #vault .odds {
+    font-size: 11px;
+  }
+  #vault .filters button {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  #vault .filters {
+    gap: 4px;
+    margin: 4px 0;
+  }
+  #vault .drawPanel {
+    margin: 7px 0;
+    padding: 7px 9px 10px;
+  }
+}
+@media (max-height: 520px) {
+  #collect {
+    right: 127px;
+    top: 86px;
+  }
+  #ability:not([hidden]) {
+    bottom: 8%;
+    font-size: 10px;
+  }
+  #vault .tiles,
+  #vault.closet .tiles {
+    max-height: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #jackpot i {
+    display: none;
+  }
+  #jackpot > div,
+  .wonPiece .stage {
+    animation: none;
+  }
+}

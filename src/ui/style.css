@@ -13,9 +13,9 @@ body {
   user-select: none;
   overflow: hidden;
   touch-action: none;
-  --paper: #fff7dd;
-  --ink: #293f32;
-  --rim: 2.5px solid var(--ink);
+  --paper: #fff9e9;
+  --ink: #172f38;
+  --rim: 2px solid var(--ink);
   --lift: 0 3px 0 #223529b3, 0 5px 12px #3e321327;
 }
 button {
@@ -386,6 +386,7 @@ body.danger #hud {
   margin: auto;
 }
 #modal footer {
+  flex-wrap: wrap;
   display: flex;
   gap: 8px;
   justify-content: center;
@@ -607,4 +608,42 @@ footer button:first-child {
   #modal .logo {
     display: none;
   }
+}
+
+#modal .soundPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  background: #f1e3b8;
+  padding: 10px 13px;
+  border-radius: 18px;
+  font-size: 14px;
+}
+.soundPanel label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3.3em;
+  gap: 7px;
+  align-items: center;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.soundPanel input {
+  accent-color: #11775f;
+  cursor: pointer;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  touch-action: none;
+}
+#muteAll {
+  grid-column: 2;
+  grid-row: 1/3;
+  border-radius: 14px;
+  flex-direction: column;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+#muteAll[aria-pressed='true'] {
+  background: #ffcd43;
 }

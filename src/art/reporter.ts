@@ -5,6 +5,14 @@ import type { Article } from '../game/news'
 // Its viewport is used for one render only. The main view is rendered immediately afterwards.
 export class Reporter {
   private lens = new T.PerspectiveCamera(49, 16 / 9, 0.06, 196)
+  // Photograph the glide beside the first ring, but publish only after landing.
+  glide(g: Game, renderer: T.WebGLRenderer) {
+    const run = g.city?.pearl
+    if (!run?.flying || run.finished || run.flightPhoto || g.pos.z < -3.4) return
+    const frame: Article = { id: 'airborne', title: '', tag: '', copy: '', time: '' }
+    this.shoot(g, renderer, frame)
+    run.flightPhoto = frame.photo
+  }
   shoot(g: Game, renderer: T.WebGLRenderer, article: Article) {
     const camera = this.lens,
       p = g.pos,
@@ -20,7 +28,72 @@ export class Reporter {
       range = 5,
       alt = 2.43,
       angle = g.input.yaw
-    if (id === 'night-bund' || id === 'errand0') {
+    if (id === 'airborne') {
+      angle = 0.51
+      range = 5.45
+      alt = p.y + 2.13
+      y = p.y + 0.18
+    } else if (id.startsWith('yu-')) {
+      angle = 0
+      range = 7
+      alt = 2.34
+      y = 1.46
+      if (id === 'yu-dance') {
+        x = 1
+        z = 14
+        range = 15
+        alt = 2.95
+        y = 3.66
+      }
+      if (id === 'yu-tea') {
+        angle = -0.85
+        range = 6.2
+        alt = 2.55
+        y = 1.72
+      }
+      if (id === 'yu-toss') {
+        z -= 2
+        range = 8
+        alt = 3
+      }
+    } else if (id.startsWith('jing-')) {
+      angle = 0
+      if (id === 'jing-light') {
+        x += 0.58
+        range = 10.6
+        alt = 4.36
+        y = 3.68
+      } else if (id === 'jing-nap') {
+        x += 0.72
+        z = (z + 21) * 0.5
+        range = 4.45
+        alt = 2.03
+        y = 0.82
+      } else if (id === 'jing-bell') {
+        x *= 0.44
+        range = 10
+        alt = 2.5
+        y = 2.65
+      } else {
+        range = 6.3
+        alt = 1.6
+        y = 1.94
+        angle = 0.21
+      }
+    } else if (id.startsWith('postcard-')) {
+      const wheel = id === 'postcard-wheel'
+      angle = 0
+      range = wheel ? 10 : 7.9
+      alt = wheel ? 1.5 : 3.1
+      y = wheel ? 3.39 : 2.49
+    } else if (id.startsWith('sky')) {
+      x = 0
+      z = -22
+      range = 46
+      y = 14
+      alt = 3
+      angle = 0
+    } else if (id === 'night-bund' || id === 'errand0') {
       angle = id === 'night-bund' ? 0 : Math.PI / 2
       range = 5.4
       alt = 1.06
@@ -93,7 +166,13 @@ export class Reporter {
       alt = 1.42
       y = 1.96
       angle = 0
-    } else if (id === 'shanghai' || id === 'trend0' || id === 'trend1' || id === 'bunCatch') {
+    } else if (
+      id === 'escape-city' ||
+      id === 'shanghai' ||
+      id === 'trend0' ||
+      id === 'trend1' ||
+      id === 'bunCatch'
+    ) {
       range = 6.8
       angle = 0
       alt = 1.52
@@ -137,7 +216,13 @@ export class Reporter {
       wasVisible = markers.map((m) => m.visible)
     markers.forEach((m) => (m.visible = false))
     const hidden = g.npcs.filter((n) => !n.model.root.visible)
-    if (id.startsWith('report') || id === 'cover' || id === 'pilot') {
+    if (
+      id.startsWith('report') ||
+      id.startsWith('yu-') ||
+      id === 'escape-city' ||
+      id === 'cover' ||
+      id === 'pilot'
+    ) {
       for (const n of g.npcs) n.model.root.visible = false
     }
     try {

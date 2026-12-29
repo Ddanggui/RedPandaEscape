@@ -38,7 +38,7 @@ export const spots = [
     short: '地铁',
     name: '南京东路站',
     button: 'E',
-    action: '2号线去陆家嘴',
+    action: '进站选目的地',
     title: '地铁来了位毛茸茸的乘客',
     copy: '站务员一路护送。车门关闭时，最后进车厢的是一条蓬松的条纹尾巴。',
     reply: '它坐了爱心专座，我觉得很合适。',
@@ -70,6 +70,7 @@ for (const side of [-1, 1]) {
   }
 }
 for (const s of [spots[2]]) obstacle(s.x, s.z - 2.35, 4.65, 3.75, 2.7)
+obstacle(13, 49.65, 4.65, 3.75, 2.7)
 obstacle(-9, 8.65, 3.6, 2.65, 1.5)
 export const cityScenery = [
   ...extraWest,
@@ -146,10 +147,11 @@ export const traffic = streets.flatMap((road, i) =>
 // In one cycle every driver advances exactly one car spacing. Both stop lines stay clear.
 const phase = (time: number, road: number) => time + road * 2.4 + 1.2
 export const walkSignal = (time: number, road: number) => phase(time, road) % 7 >= 3
-export function carX(time: number, car: (typeof traffic)[number]) {
+export function carX(time: number, car: (typeof traffic)[number] & { slots?: number }) {
   const t = phase(time, car.road)
   const progress = 24 * (Math.floor(t / 7) + clamp((t % 7) / 3))
-  return (((car.slot * 24 + progress + 52) % 120) - 60) * car.dir
+  const length = 24 * (car.slots ?? 5)
+  return (((car.slot * 24 + progress + length / 2 - 8) % length) - length / 2) * car.dir
 }
 export function nextCity(p: { x: number; z: number }, done: Set<number>) {
   if (done.size >= 2) return bund

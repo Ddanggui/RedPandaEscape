@@ -83,6 +83,7 @@ export class PearlRun {
   hits = 0
   passed = 0
   finished = false
+  flightPhoto?: string
   boost = 0
   constructor(private g: Game) {}
   start() {
@@ -93,6 +94,7 @@ export class PearlRun {
     g.charge = g.roll = g.spin = g.show = g.showCd = g.jumpBuffer = g.coyote = 0
     g.facing = Math.PI
     g.sim.player.setLinvel({ x: 0, y: 0, z: 0 }, true)
+    this.flightPhoto = undefined
     this.height = 0.05
     g.ding('jump')
   }
@@ -197,7 +199,6 @@ export class PearlRun {
     this.finished = true
     g.add(1800, 12)
     g.award('pilot')
-    if (!g.roam.active) g.end = '飞越陆家嘴'
     g.ding('chirp')
     g.news.post(
       'pilot',
@@ -213,6 +214,7 @@ export class PearlRun {
         (this.hits === 3 ? '三环全中，今日特技王！' : '继续探索可再登塔挑战三环全中。'),
       0,
     )
-    g.celebrations = [{ label: '飞越陆家嘴 · ' + g.score + ' 分', type: '第四关完成' }]
+    if (this.flightPhoto) g.news.latest.photo = this.flightPhoto
+    g.celebrations = [{ label: '飞越陆家嘴 · ' + g.score + ' 分', type: '浦东特刊' }]
   }
 }

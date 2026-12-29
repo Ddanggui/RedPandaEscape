@@ -108,6 +108,20 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px 12px;
 }
+@media (min-width: 851px) and (pointer: fine) {
+  .zones .zone:last-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 6px;
+  }
+  .zones .zone:last-child h3 {
+    grid-column: 1/-1;
+  }
+  .zones .zone:last-child small {
+    display: none;
+  }
+}
 .zone h3 {
   font-size: 14px;
   margin: 0 0 4px;

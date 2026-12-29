@@ -1,3 +1,5 @@
+import { collectionBar, CollectionUI } from './collection'
+import { chooseStation } from './metro'
 import type { Game } from '../game/game'
 import { awards, hints, type Award, save } from '../game/rules'
 import './style.css'
@@ -5,6 +7,10 @@ import { toolbar, bindJobs, updateJobs, journal } from './jobs'
 import { showWorld, worldButton } from './world'
 import { cityGuide, cityMap, celebrate } from './cityHud'
 import { pressUI, bulletin, paper, directory, drawGardenMap } from './safariHud'
+import { watchHud, t } from './locale'
+import { extras, share, shareButton } from './share'
+import './shell.css'
+import './locales.css'
 const icon = (path: string) =>
   '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"><path d="' +
   path +
@@ -32,20 +38,21 @@ export function mount() {
   get('hud').innerHTML =
     `<section id="status"><div id="portrait">${panda}</div><div id="scorebar">${paw}<strong id="score">0</strong><small>捣蛋分</small></div><div id="stamina"><b></b></div></section>
  <div id="mission">${flag}<div><b id="goal">逃出小熊猫馆</b><span id="task">找钥匙 · 爬树 · 翻栏</span></div></div>
- <header><button id="audio" title="音效"></button><button id="trophy" title="成就">${cup}</button><button id="help" title="玩法说明">${help}</button><button id="pause" title="暂停">${pause}</button></header>
+ <header><button id="audio" title="静音"></button><button id="trophy" title="成就">${cup}</button><button id="help" title="玩法说明">${help}</button><button id="pause" title="暂停">${pause}</button></header>
  <div id="heat"><span>关注度</span><b></b></div>
  <div id="toast"></div><div id="combo"></div><div id="charge"></div><div id="prompt"></div>
  <div id="mapbox"><canvas id="map" width="260" height="260"></canvas><div>小熊猫馆</div></div>
  <div id="stick"><div id="nub"></div></div>
  <nav>${controls.map(([k, a, c]) => '<button data-key="' + c + '"><kbd>' + k + '</kbd>' + a + '</button>').join('')}</nav>
  <aside id="tips"><b>WASD</b> 移动　<b>Shift</b> 冲刺　拖动转向</aside>
- ${toolbar}${worldButton}${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
+ ${toolbar}${collectionBar}${worldButton}${pressUI}<div id="prize" role="status"></div><div id="bubbles"></div><div id="modal" hidden></div>`
+  watchHud(get('hud'))
 }
-const guide = `<p><b>上海的一天</b>　点左上角时钟或按 T 快进到下一时段。按 J 查看街坊委托，前往地点后靠近委托人按 E 接单。点左侧追踪提示可重新选目标。</p><p><b>全城漫游</b>　按 M 或点「全城」可随时选择目的地，保留本局新闻和分数。动物园与南京东路有往返巴士。九个打卡点按 E 互动收集爪印。点地图中的「追踪挑战」恢复任务引导。</p><p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
+const guide = `<p><b>超奇苹果图鉴 · B</b>　按线索寻果，碰到后自动收藏并启动 35 秒能力。新苹果替换当前能力，结束后可再次释放。</p><p><b>小熊猫之家 · H</b>　每累计 10,000 分获得一张抽奖券。点击装饰试穿，拖动预览旋转，再按穿上装饰。图鉴和衣橱保存在本机。</p><p><b>上海的一天</b>　点左上角时钟或按 T 快进到下一时段。按 J 查看街坊委托，前往地点后靠近委托人按 E 接单。点左侧追踪提示可重新选目标。</p><p><b>全城漫游</b>　按 M 或点「全城」可随时选择目的地，保留本局新闻和分数。动物园与南京东路有往返巴士。九个打卡点按 E 互动收集爪印。到地铁口按 E 选站，可在静安寺、人民广场、南京东路、豫园、陆家嘴与迪滋尼之间往返。</p><p>先离开小熊猫馆，到外园制造两条动物头条，趁门卫离开时逃出上海野生动物园。</p>
  <div class="routes"><b>正门</b> 到左侧鲜果铺前按 E 拿钥匙，回正门按 E 开锁。<br><b>西侧</b> 到缠黄绳的大树旁按 E，爬到顶后跳出。<br><b>东侧</b> 沿木坡冲刺，在坡顶起跳越过围栏。</div>
  <p><b>外园任选两项</b>　长颈鹿旁按 Q 举手、火烈鸟湖里按 R 翻滚、熊猫竹林按 E 敲饭铃。往北到正门按 E 开闸，再冲出大门。点击左上角任务查看地图，N 打开园区快报。</p>
- <p><b>第三关 · 上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
- <p><b>第四关 · 飞越陆家嘴</b>　外滩金陵东路渡口按 E 登船，途中按 Q 与海鸥合影。抵达东昌路渡口后向东方明珠跑，在金圈按 E 攀爬，空格加速。爬到上球体按空格滑翔，左右控制穿环。地铁 2 号线连接南京东路站和陆家嘴站。</p>
+ <p><b>上海市区</b>　步行街按 Q 街拍、点心铺按 X 扫尾、地铁口按 E 乘车。任选两项后到外滩星标处按 Q 举手拍头版。按 N 查看读者热评，点击任务看地图。地铁可往返，过街留意红绿灯。</p>
+ <p><b>飞越陆家嘴</b>　外滩金陵东路渡口按 E 登船，途中按 Q 与海鸥合影。抵达东昌路渡口后向东方明珠跑，在金圈按 E 攀爬，空格加速。爬到上球体按空格滑翔，左右控制穿环。</p><p><b>豫园</b>　看导览找南翔小笼、投壶和园中鱼灯。完成三件趣事后，到九曲桥广场按 Q 迎接鱼灯巡游。</p><p><b>静安寺</b>　点左上角导览，在静安公园接银杏叶、茶铺陪橘猫打盹、内院挑战风铃。三件趣事集齐后，山门前按 Q 开启双尾灯会。</p><p><b>迪滋尼乐园</b>　飞车穿金环时按 Q，旋转茶杯连按空格转满六圈，扫尾或翻滚点亮三盏星灯。去钟楼前按 E 放烟花，星章越多颜色越丰富。</p>
  <p>电脑用 WASD 移动、Shift 冲刺、空格跳跃，拖动画面转向，滚轮缩放。手机左手摇杆推到底冲刺，右手滑动转向。</p>
  <p>按住 R 蓄力，松开翻滚。左键或 X 扫尾，右键或 C 叼起、扔出。E 吃苹果恢复体力。Q 举手让游客拍照，也能吓愣饲养员。被追时按 F 装死，移动起身。</p>
  <p>连续撞击能加倍得分。关注度越高，饲养员追得越快。被捉后保留得分和钥匙。</p>`
@@ -54,16 +61,14 @@ export class Hud {
   audio?: boolean
   map = (get('map') as HTMLCanvasElement).getContext('2d')!
   bubbles: HTMLDivElement[] = []
+  private collection: CollectionUI
   constructor(public g: Game) {
+    this.collection = new CollectionUI(g)
     bindJobs(g)
     get('world').onclick = () => {
-      if (!g.city?.ride) g.panel('world')
+      if (!g.city?.ride && !g.city?.festival.ride) g.panel('world')
     }
-    get('audio').onclick = () => {
-      g.data.sound = !g.data.sound
-      save(g.data)
-      g.ding('jump')
-    }
+    get('audio').onclick = () => this.toggleSound()
     for (const k of ['pause', 'help', 'trophy']) get(k).onclick = () => g.panel(k)
     for (const k of ['press', 'dispatch']) get(k).onclick = () => g.panel('news')
     for (const k of ['mission', 'mapbox'])
@@ -72,14 +77,68 @@ export class Hud {
       }
     this.bubbles = g.npcs.map(() => get('bubbles').appendChild(document.createElement('div')))
   }
+  private toggleSound() {
+    const g = this.g
+    g.data.sound = !g.data.sound
+    save(g.data)
+    if (g.data.sound) g.ding('leaf')
+  }
+  private audioSettings(section: HTMLElement) {
+    const g = this.g
+    const panel = document.createElement('div')
+    panel.className = 'soundPanel'
+    const button = document.createElement('button')
+    button.id = 'muteAll'
+    const refresh = () => {
+      button.innerHTML = audio(g.data.sound) + (g.data.sound ? '全部静音' : '恢复声音')
+      button.setAttribute('aria-pressed', String(!g.data.sound))
+    }
+    refresh()
+    button.onclick = () => {
+      this.toggleSound()
+      refresh()
+    }
+    panel.append(button)
+    for (const [key, title] of [
+      ['musicVolume', '音乐'],
+      ['effectVolume', '音效'],
+    ] as const) {
+      const row = document.createElement('label')
+      row.innerHTML =
+        title +
+        '<input type="range" min="0" max="100" aria-label="' +
+        title +
+        '音量" id="' +
+        key +
+        '"><output></output>'
+      const slider = row.querySelector('input')!
+      const value = row.querySelector('output')!
+      slider.value = String(g.data[key])
+      value.value = slider.value + '%'
+      slider.oninput = () => {
+        g.data[key] = slider.valueAsNumber
+        value.value = slider.value + '%'
+        save(g.data)
+      }
+      slider.onchange = () => {
+        if (key === 'effectVolume') g.ding('leaf')
+      }
+      slider.onkeydown = (e) => {
+        if (e.key !== 'Escape') e.stopPropagation()
+      }
+      panel.append(row)
+    }
+    section.querySelector('footer')!.before(panel)
+  }
   modal() {
     const g = this.g,
-      k = g.end || g.menu
+      k = g.menu
     if (k === this.last) return
     this.last = k
     const el = get('modal')
     el.hidden = !k
     if (!k) return
+    if (k === 'book' || k === 'home') return this.collection.show(el)
     if (k === 'jobs') {
       journal(g, el)
       return
@@ -88,37 +147,36 @@ export class Hud {
       showWorld(g, el)
       return
     }
-    const isPress = k === 'news' || !!g.end
-    if (isPress) {
+    if (k === 'metro') return chooseStation(g, el)
+    const special = k === 'special'
+    if (special || k === 'news') {
       el.innerHTML =
         '<section class="pressPage"><h1>' +
-        (g.city ? '上海快报' : '园区快报') +
+        (special ? '上海快报 · 号外' : g.city ? '上海快报' : '园区快报') +
         '</h1>' +
         paper(g) +
-        '<footer><button id="closePaper">' +
-        (g.end ? (g.city?.east ? '再逃一次' : '坐轮渡去陆家嘴') : '继续游戏') +
-        '</button>' +
-        (g.end
-          ? '<button id="again">' +
-            (g.city?.east ? '重玩第四关' : '重玩市区') +
-            '</button><button id="explore">自由探索</button>'
-          : '') +
-        '</footer></section>'
-      get('closePaper').onclick = () =>
-        g.end ? (g.city && !g.city.east ? g.city.sail() : g.reset(true)) : g.panel('')
-      if (g.end) {
-        get('again').onclick = () => (g.city?.east ? g.resumeFourth() : g.resumeCity())
-        get('explore').onclick = () => {
-          g.end = ''
-          g.panel('')
-        }
-      }
+        '<footer>' +
+        (special ? '<button id="archive">全部快报</button>' : '') +
+        shareButton(true) +
+        '<button id="closePaper">继续游戏</button></footer></section>'
+      const story = special ? g.news.special : g.news.latest
+      get('share').onclick = () => share(get('share'), g.score, story)
+      if (special) get('archive').onclick = () => g.panel('news')
+      get('closePaper').onclick = () => g.panel('')
       return
     }
     if (k === 'map') {
       el.innerHTML =
         '<section class="mapPage"><h1>' +
-        (g.city ? '上海街区导览' : '野生动物园导览') +
+        (g.city?.yu
+          ? '豫园导览'
+          : g.city?.jing
+            ? '静安寺导览'
+            : g.city?.fair
+              ? '迪滋尼乐园导览'
+              : g.city
+                ? '上海街区导览'
+                : '野生动物园导览') +
         '</h1>' +
         (g.city ? cityGuide(g) : directory(g)) +
         '<footer><button id="back">继续游戏</button></footer></section>'
@@ -136,26 +194,33 @@ export class Hud {
         ? guide
         : k === 'trophy'
           ? `<p>已解锁 ${g.data.awards.length} / ${Object.keys(awards).length}　·　最佳 ${g.data.best} 分</p><div class="list">${(Object.keys(awards) as Award[]).map((a) => '<div class="' + (g.data.awards.includes(a) ? 'won' : '') + '"><b>' + awards[a] + '</b><small>' + hints[a] + '</small></div>').join('')}</div><p>出馆记录　${g.data.routes.join(' · ') || '等待首次出馆'}</p>`
-          : `<p>${g.city?.east ? '第四关 · 陆家嘴' : g.city ? '第三关 · 上海市区' : g.outside ? '第二关 · 上海野生动物园' : '第一关 · 小熊猫馆'}</p><p>捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>`
-    el.innerHTML = `<section><div class="logo">${panda}</div><h1>${title}</h1>${content}<footer><button id="resume">继续游戏</button>${k === 'pause' ? '<button id="guide">玩法</button><button id="restart">重新开始</button>' : ''}</footer></section>`
-    if (k === 'pause' && !g.outside && g.unlocked) {
+          : `<p>${g.roam.location}　·　捣蛋分 ${g.score}　·　历史最高 ${g.data.best}</p>
+${extras(panda)}<div class="pocket"><button id="pauseBook"><small>超奇苹果图鉴</small><b>${g.collection.stash.found.length} / 15</b></button><button id="pauseHome"><small>小熊猫之家</small><b>抽奖券 × ${g.collection.stash.tickets}</b></button></div>`
+    el.innerHTML = `<section class="panel-${k}"><div class="logo">${panda}</div><h1>${title}</h1>${content}<footer><button id="resume">继续游戏</button>${k === 'pause' ? '<button id="guide">玩法</button><button id="restart">重新开始</button>' : ''}</footer></section>`
+    if (k === 'pause') {
+      get('share').onclick = () => share(get('share'), g.score)
+      get('language').onkeydown = (e) => e.stopPropagation()
+      this.audioSettings(el)
+      if (g.city?.busy) get('pauseHome').parentElement!.hidden = true
+      else {
+        get('pauseBook').onclick = () => g.panel('book')
+        get('pauseHome').onclick = () => g.panel('home')
+      }
+    }
+    if (k === 'pause' && !g.outside && g.unlocked && !g.city?.busy) {
       const shortcut = document.createElement('button')
       shortcut.textContent = '前往外园'
-      shortcut.onclick = () => g.resumeGarden()
+      shortcut.onclick = () => (g.started ? g.travel('zoo') : g.resumeGarden())
       el.querySelector('footer')!.appendChild(shortcut)
     }
-    if (k === 'pause') {
+    if (k === 'pause' && !g.city?.busy) {
       const shortcut = document.createElement('button')
-      shortcut.textContent = g.city
-        ? '重玩市区'
-        : g.data.awards.includes('free')
-          ? '前往市区'
-          : '试玩第三关'
-      const fourth = document.createElement('button')
-      fourth.textContent = g.city?.east ? '重玩第四关' : '试玩第四关'
-      fourth.onclick = () => g.resumeFourth()
-      el.querySelector('footer')!.appendChild(fourth)
-      shortcut.onclick = () => g.resumeCity()
+      shortcut.textContent = '前往市区'
+      shortcut.onclick = () => g.travel('road')
+      const metro = document.createElement('button')
+      metro.textContent = '前往地铁站'
+      metro.onclick = () => g.travel('subway')
+      el.querySelector('footer')!.appendChild(metro)
       el.querySelector('footer')!.appendChild(shortcut)
     }
     if (get('resume')) get('resume').onclick = () => g.panel('')
@@ -218,11 +283,24 @@ export class Hud {
   tick() {
     const g = this.g
     this.modal()
+    this.collection.tick()
+    document.body.classList.toggle('fishShow', !!g.city?.yu && g.city.bazaar.parade > 0 && !g.menu)
+    document.body.classList.toggle(
+      'starShow',
+      (!!g.city?.yu && g.city.bazaar.parade > 0 && !g.menu) ||
+        (!!g.city?.jing && g.city.autumn.posing && !g.menu) ||
+        (!!g.city?.fair &&
+          !g.menu &&
+          (g.city.festival.takingPhoto ||
+            (g.city.festival.fireworks > 0 && Math.hypot(g.pos.x, g.pos.z + 12) < 5))),
+    )
     document.body.classList.toggle('gliding', !!g.city?.pearl.flying)
     celebrate(g, cup)
     if (this.audio !== g.data.sound) {
       this.audio = g.data.sound
       get('audio').innerHTML = audio(this.audio)
+      get('audio').title = this.audio ? '静音' : '恢复声音'
+      get('audio').setAttribute('aria-label', get('audio').title)
     }
     if (this.last) return
     if (this.bubbles.length !== g.npcs.length) {
@@ -231,13 +309,26 @@ export class Hud {
     }
     bulletin(g)
     updateJobs(g)
-    get('world').hidden = !!g.city?.ride
+    get('world').hidden = !!(g.city?.ride || g.city?.festival.ride)
     if (g.roam.active && !g.city?.busy && !g.city?.pearl.flying) {
       get('pointer').hidden = true
       get('goal').textContent = g.roam.location
       get('task').textContent = '自由漫游 · 爪印 ' + g.roam.count + ' / 9'
     }
-    if (g.roam.speed || g.roam.spring) {
+    if (g.city?.yu) {
+      get('goal').textContent = '豫园'
+      get('task').textContent = g.city.bazaar.instruction
+      get('pointer').hidden = true
+    } else if (g.city?.jing) {
+      get('goal').textContent = '静安寺'
+      get('task').textContent = g.city.autumn.instruction
+      get('pointer').hidden = true
+    } else if (g.city?.fair) {
+      get('goal').textContent =
+        g.city.festival.ride === 'cups' ? '旋风茶会' : g.city.festival.ride ? '云梢飞车' : '迪滋尼乐园'
+      get('task').textContent = g.city.festival.instruction
+      get('pointer').hidden = true
+    } else if (g.roam.speed || g.roam.spring) {
       get('task').textContent =
         (g.roam.speed ? '加速 ' + Math.ceil(g.roam.speed) + 's  ' : '') +
         (g.roam.spring ? '高跳 ' + Math.ceil(g.roam.spring) + 's' : '')
@@ -246,9 +337,10 @@ export class Hud {
     this.drawMap()
     const str = (id: string, s: string) => {
       const e = get(id)
-      if (e.textContent !== s) e.textContent = s
+      if (e.textContent !== t(s)) e.textContent = s
     }
     str('score', String(g.score))
+    get('status').classList.toggle('bigScore', g.score >= 100000)
     if (g.indoor && !g.roam.active)
       str('goal', g.open ? '快冲出正门！' : g.key ? '去正门开锁' : '逃出小熊猫馆')
     if (g.indoor && !g.roam.active)
@@ -268,9 +360,14 @@ export class Hud {
       g.capture
         ? '快躲开！按 F 装死'
         : g.dead
-          ? '装死中 · 移动起身'
+          ? g.city?.jing && g.city.autumn.nap > 0 && !g.city.autumn.friend
+            ? '嘘… 陪橘猫睡一会儿'
+            : '装死中 · 移动起身'
           : (matchMedia('(max-width:850px),(pointer:coarse)').matches
               ? g.context
+                  .replace('F · ', '装死 · ')
+                  .replace('X 扫尾', '扫尾')
+                  .replace('E 重看', '互动重看')
                   .replace('空格 · ', '跳跃 · ')
                   .replace('X · 扫尾掀小笼', '扫尾 · 掀飞小笼包')
                   .replace('Q · ', '举手 · ')
@@ -303,7 +400,7 @@ export class Hud {
       v.project(g.camera)
       el.hidden = v.z > 1 || Math.abs(v.x) > 0.96 || Math.abs(v.y) > 0.88
       if (!el.hidden) {
-        el.textContent = txt
+        if (el.textContent !== t(txt)) el.textContent = txt
         el.style.left = (v.x + 1) * 50 + '%'
         el.style.top = (1 - v.y) * 50 + '%'
       }

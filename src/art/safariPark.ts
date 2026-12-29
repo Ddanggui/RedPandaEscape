@@ -1,3 +1,4 @@
+import { loose } from '../game/impacts'
 import * as T from 'three'
 import { group, ball, box, tube, rod, bake, put, sign, texture, type Parent } from './shapes'
 import { flags, roof, skyline, tree } from './park'
@@ -162,6 +163,7 @@ function marker(p: Parent, x: number, z: number, text: string, angle: number, co
   const g = group(a)
   tube(g, brown, 0, 1.13, 0, 0.086, 0.117, 2.26)
   box(g, brown, 0, 1.95, 0, 3.52, 1.02, 0.14)
+  loose(a)
   sign(a, text, 0, 1.95, 0.082, 3.42, 0.93, paper, color)
   bake(g)
 }
@@ -217,8 +219,10 @@ export class SafariPark {
     }
     border(edge, -42, 45, 42, 45)
     for (const [x, z] of groves) {
-      if (Math.abs(x) < 12 || z > 28) palm(b, x, z, 5 + rand() * 2)
-      else tree(b, x, z, 5 + rand() * 3)
+      const plant = group(s, x, 0, z)
+      if (Math.abs(x) < 12 || z > 28) palm(plant, 0, 0, 5 + rand() * 2)
+      else tree(plant, 0, 0, 5 + rand() * 3)
+      loose(bake(plant), -1, true)
       for (let j = 0; j < 6; j++)
         ball(
           plants,

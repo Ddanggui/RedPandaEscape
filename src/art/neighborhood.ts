@@ -1,3 +1,4 @@
+import { loose } from '../game/impacts'
 import * as T from 'three'
 import { group, box, tube, rod, sign, mesh, ball, bake, type Parent } from './shapes'
 import { tree } from './park'
@@ -37,7 +38,11 @@ function lawn(s: Parent) {
     const a = (i * Math.PI) / 8
     box(p, '#e99556', Math.sin(a) * 6.9, 0.02, 68 + Math.cos(a) * 6.9, 0.21, 0.01, 2.1).rotation.y = a
   }
-  for (const [x, z] of parkTrees) tree(p, x, z, 4.8 + Math.abs(Math.sin(x + z)) * 2.6)
+  for (const [x, z] of parkTrees) {
+    const a = group(s, x, 0, z)
+    tree(a, 0, 0, 4.8 + Math.abs(Math.sin(x + z)) * 2.6)
+    loose(bake(a), -1, true)
+  }
   for (const [x, z] of [
     [-13, 73],
     [22, 72],
@@ -71,24 +76,21 @@ function lawn(s: Parent) {
   for (let n = 0; n < 8; n++) {
     const x = -24 + n * 4.6,
       z = 79
-    tube(p, blue, x, 0.73, z, 0.04, 0.04, 1.47)
-    tube(p, [red, '#47b8a5', '#f8ae43', '#7c85d9'][n % 4], x, 1.63, z, 0.04, 1.15, 0.62, 10)
-    box(p, white, x, 0.93, z - 0.29, 0.58, 0.77, 0.04)
-    for (let j = 0; j < 3; j++) box(p, blue, x, 0.72 + 0.14 * j, z - 0.32, 0.34, 0.03, 0.01)
+    const stand = group(s, x, 0, z)
+    tube(stand, blue, 0, 0.73, 0, 0.04, 0.04, 1.47)
+    tube(stand, [red, '#47b8a5', '#f8ae43', '#7c85d9'][n % 4], 0, 1.63, 0, 0.04, 1.15, 0.62, 10)
+    box(stand, white, 0, 0.93, -0.29, 0.58, 0.77, 0.04)
+    for (let j = 0; j < 3; j++) box(stand, blue, 0, 0.72 + 0.14 * j, -0.32, 0.34, 0.03, 0.01)
+    loose(bake(stand))
   }
-  for (let i = 0; i < 210; i++) {
-    const x = rand() * 76 - 41,
-      z = rand() * 41 + 49
-    if (Math.abs(x) < 6 || Math.abs(z - 68) < 3 || (x > 4 && x < 28 && z > 59 && z < 79)) continue
-    ball(p, ['#fff4c2', '#fc657c', '#ffb539'][i % 3], x, 0.15, z, 0.16, 0.21, 0.16, 0)
-  }
+
   bake(p)
   arch(s, 0, 54, '人民公园', Math.PI)
   sign(s, '广场舞 · 加入', 0, 1.44, 74.4, 3.3, 0.78, white, red).rotation.y = Math.PI
   sign(s, '荷花池', 10, 1.22, 62, 2.62, 0.71).rotation.y = Math.PI
   const dancers = []
   for (let i = 0; i < 6; i++) {
-    const b = group(s, ((i % 3) - 1) * 3.27, 0, 69 + Math.floor(i / 3) * 3.3)
+    const b = group(loose(group(s, ((i % 3) - 1) * 3.27, 0, 69 + Math.floor(i / 3) * 3.3)))
     const body = group(b),
       c = ['#dd3856', '#128785', '#9143c0'][i % 3]
     tube(body, c, 0, 0.98, 0, 0.24, 0.39, 0.74, 9)
